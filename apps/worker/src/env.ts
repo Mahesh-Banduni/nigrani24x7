@@ -2,7 +2,11 @@ export interface WorkerBindings {
   DATABASE_URL: string;
   ENCRYPTION_KEY: string;
   SESSION_SECRET: string;
-  RESEND_API_KEY: string;
+  SMTP_HOST: string;
+  SMTP_PORT: string;
+  SMTP_SECURE?: string;
+  SMTP_USER: string;
+  SMTP_PASS: string;
   EMAIL_FROM: string;
   APP_BASE_URL: string;
 }

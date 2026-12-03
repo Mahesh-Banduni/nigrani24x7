@@ -18,11 +18,15 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      await apiFetch("/api/v1/auth/login", {
+      const res = await apiFetch<{
+        user?: { systemRole?: "user" | "super_admin" };
+      }>("/api/v1/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      router.push("/dashboard");
+      router.push(
+        res.user?.systemRole === "super_admin" ? "/admin" : "/dashboard"
+      );
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to sign in");
     } finally {

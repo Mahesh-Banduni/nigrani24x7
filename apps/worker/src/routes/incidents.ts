@@ -73,37 +73,40 @@ incidentRoutes.post(
     const orgId = c.req.param("orgId");
     const incidentId = c.req.param("incidentId");
     const { db, pool } = createPoolDb(c.env.DATABASE_URL);
-    c.executionCtx.waitUntil(pool.end());
 
-    const updated = await db.transaction(async (tx) => {
-      const [row] = await tx
-        .update(incidents)
-        .set({ status: "acknowledged" })
-        .where(
-          and(
-            eq(incidents.id, incidentId),
-            eq(incidents.organizationId, orgId),
-            eq(incidents.status, "open")
+    try {
+      const updated = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(incidents)
+          .set({ status: "acknowledged" })
+          .where(
+            and(
+              eq(incidents.id, incidentId),
+              eq(incidents.organizationId, orgId),
+              eq(incidents.status, "open")
+            )
           )
-        )
-        .returning();
+          .returning();
 
-      if (!row) return null;
+        if (!row) return null;
 
-      await tx.insert(incidentEvents).values({
-        incidentId: row.id,
-        eventType: "acknowledged",
-        message: "Incident acknowledged by team member.",
+        await tx.insert(incidentEvents).values({
+          incidentId: row.id,
+          eventType: "acknowledged",
+          message: "Incident acknowledged by team member.",
+        });
+
+        return row;
       });
 
-      return row;
-    });
+      if (!updated) {
+        return c.json({ error: "Open incident not found" }, 404);
+      }
 
-    if (!updated) {
-      return c.json({ error: "Open incident not found" }, 404);
+      return c.json({ incident: updated });
+    } finally {
+      c.executionCtx.waitUntil(pool.end().catch(() => {}));
     }
-
-    return c.json({ incident: updated });
   }
 );
 
@@ -114,37 +117,40 @@ incidentRoutes.post(
     const orgId = c.req.param("orgId");
     const incidentId = c.req.param("incidentId");
     const { db, pool } = createPoolDb(c.env.DATABASE_URL);
-    c.executionCtx.waitUntil(pool.end());
 
-    const now = new Date();
-    const updated = await db.transaction(async (tx) => {
-      const [row] = await tx
-        .update(incidents)
-        .set({ status: "resolved", resolvedAt: now })
-        .where(
-          and(
-            eq(incidents.id, incidentId),
-            eq(incidents.organizationId, orgId),
-            ne(incidents.status, "resolved")
+    try {
+      const now = new Date();
+      const updated = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(incidents)
+          .set({ status: "resolved", resolvedAt: now })
+          .where(
+            and(
+              eq(incidents.id, incidentId),
+              eq(incidents.organizationId, orgId),
+              ne(incidents.status, "resolved")
+            )
           )
-        )
-        .returning();
+          .returning();
 
-      if (!row) return null;
+        if (!row) return null;
 
-      await tx.insert(incidentEvents).values({
-        incidentId: row.id,
-        eventType: "resolved",
-        message: "Incident manually resolved by team member.",
+        await tx.insert(incidentEvents).values({
+          incidentId: row.id,
+          eventType: "resolved",
+          message: "Incident manually resolved by team member.",
+        });
+
+        return row;
       });
 
-      return row;
-    });
+      if (!updated) {
+        return c.json({ error: "Active incident not found" }, 404);
+      }
 
-    if (!updated) {
-      return c.json({ error: "Active incident not found" }, 404);
+      return c.json({ incident: updated });
+    } finally {
+      c.executionCtx.waitUntil(pool.end().catch(() => {}));
     }
-
-    return c.json({ incident: updated });
   }
 );

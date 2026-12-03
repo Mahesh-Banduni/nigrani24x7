@@ -10,6 +10,7 @@ import { monitorRoutes } from "./routes/monitors.js";
 import { incidentRoutes } from "./routes/incidents.js";
 import { notificationRoutes } from "./routes/notifications.js";
 import { dashboardRoutes } from "./routes/dashboard.js";
+import { adminRoutes } from "./routes/admin.js";
 import { runScheduledCycle } from "./engine/scheduler.js";
 
 export const app = new Hono<AppEnv>();
@@ -43,6 +44,7 @@ app.route("/api/v1/orgs", monitorRoutes);
 app.route("/api/v1/orgs", incidentRoutes);
 app.route("/api/v1/orgs", notificationRoutes);
 app.route("/api/v1/orgs", dashboardRoutes);
+app.route("/api/v1/admin", adminRoutes);
 
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 

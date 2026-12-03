@@ -1,4 +1,5 @@
 import { and, asc, eq, lte } from "drizzle-orm";
+import nodemailer from "nodemailer";
 import { SCHEDULER_DEFAULTS } from "@nigrani24x7/shared";
 import {
   type PoolDatabase,
@@ -32,38 +33,55 @@ async function signWebhookPayload(
     .join("");
 }
 
-async function sendResendEmail(
+export async function sendSmtpEmail(
   env: WorkerBindings,
   to: string[],
   subject: string,
   text: string
 ): Promise<{ ok: true; messageId?: string } | { ok: false; error: string }> {
-  if (!env.RESEND_API_KEY) {
-    return { ok: false, error: "RESEND_API_KEY is not configured" };
+  if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) {
+    return {
+      ok: false,
+      error: "SMTP credentials (SMTP_HOST, SMTP_USER, SMTP_PASS) are not configured",
+    };
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
+  const port = Number(env.SMTP_PORT || "587");
+  const secure =
+    env.SMTP_SECURE !== undefined
+      ? env.SMTP_SECURE === "true"
+      : port === 465;
+
+  const transporter = nodemailer.createTransport({
+    host: env.SMTP_HOST,
+    port,
+    secure,
+    auth: {
+      user: env.SMTP_USER,
+      pass: env.SMTP_PASS,
     },
-    body: JSON.stringify({
-      from: env.EMAIL_FROM || "alerts@nigrani24x7.com",
-      to,
-      subject,
-      text,
-    }),
-    signal: AbortSignal.timeout(10_000),
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 10_000,
   });
 
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    return { ok: false, error: `Resend HTTP ${res.status}: ${body.slice(0, 300)}` };
+  try {
+    const info = await transporter.sendMail({
+      from: env.EMAIL_FROM || "alerts@nigrani24x7.com",
+      to: to.join(", "),
+      subject,
+      text,
+    });
+    return { ok: true, messageId: info.messageId };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `SMTP error: ${err instanceof Error ? err.message : String(err)}`.slice(
+        0,
+        300
+      ),
+    };
   }
-
-  const data = (await res.json().catch(() => ({}))) as { id?: string };
-  return { ok: true, messageId: data.id };
 }
 
 async function sendWebhook(
@@ -170,7 +188,7 @@ export async function processNotificationOutbox(
         if (emails.length === 0) {
           delivery = { ok: false, error: "No recipient emails configured" };
         } else {
-          delivery = await sendResendEmail(env, emails, subject, text);
+          delivery = await sendSmtpEmail(env, emails, subject, text);
         }
       } else if (channel.channelType === "webhook") {
         const url = channel.configuration?.url;
@@ -205,7 +223,7 @@ export async function processNotificationOutbox(
       };
     }
 
-    const provider = channel.channelType === "email" ? "resend" : "webhook";
+    const provider = channel.channelType === "email" ? "smtp" : "webhook";
 
     await db.insert(notificationLogs).values({
       outboxId: outbox.id,

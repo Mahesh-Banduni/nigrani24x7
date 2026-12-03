@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "system_role" varchar(24) DEFAULT 'user' NOT NULL;

@@ -59,128 +59,131 @@ authRoutes.post("/register", async (c) => {
 
   const { name, email, password, organizationName } = body.data;
   const { db, pool } = createPoolDb(c.env.DATABASE_URL);
-  c.executionCtx.waitUntil(pool.end());
 
-  const [existing] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, email))
-    .limit(1);
-
-  if (existing) {
-    return c.json({ error: "An account with this email already exists" }, 409);
-  }
-
-  const passwordHash = await hashPassword(password);
-  const rawToken = generateSecureToken(32);
-  const tokenHash = await sha256Hex(rawToken);
-  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
-  const orgName = organizationName ?? `${name}'s Workspace`;
-
-  const result = await db.transaction(async (tx) => {
-    const [user] = await tx
-      .insert(users)
-      .values({
-        name,
-        email,
-        passwordHash,
-      })
-      .returning({
-        id: users.id,
-        name: users.name,
-        email: users.email,
-      });
-
-    if (!user) throw new Error("Failed to create user");
-
-    const [org] = await tx
-      .insert(organizations)
-      .values({
-        name: orgName,
-        slug: slugify(orgName),
-        ownerId: user.id,
-      })
-      .returning({
-        id: organizations.id,
-        name: organizations.name,
-        slug: organizations.slug,
-        timezone: organizations.timezone,
-      });
-
-    if (!org) throw new Error("Failed to create organization");
-
-    await tx.insert(organizationMembers).values({
-      organizationId: org.id,
-      userId: user.id,
-      role: "owner",
-    });
-
-    const [project] = await tx
-      .insert(projects)
-      .values({
-        organizationId: org.id,
-        name: "Production",
-        slug: "production",
-        environment: "production",
-      })
-      .returning({
-        id: projects.id,
-        name: projects.name,
-        slug: projects.slug,
-        environment: projects.environment,
-      });
-
-    await tx.insert(notificationChannels).values({
-      organizationId: org.id,
-      channelType: "email",
-      name: "Default Email",
-      configuration: { emails: [email] },
-      isActive: true,
-    });
-
-    // Ensure free plan exists even on an unseeded database
-    const freePlanDef = PLANS.free;
-    await tx
-      .insert(plans)
-      .values({
-        code: freePlanDef.code,
-        name: freePlanDef.name,
-        priceInrPaise: freePlanDef.priceInrPaise,
-        maxMonitors: freePlanDef.maxMonitors,
-        minIntervalSeconds: freePlanDef.minIntervalSeconds,
-        historyDays: freePlanDef.historyDays,
-        maxMembers: freePlanDef.maxMembers,
-        features: freePlanDef.features,
-      })
-      .onConflictDoNothing({ target: plans.code });
-
-    const [freePlan] = await tx
-      .select({ id: plans.id })
-      .from(plans)
-      .where(eq(plans.code, "free"))
+  try {
+    const [existing] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, email))
       .limit(1);
 
-    if (freePlan) {
-      await tx.insert(subscriptions).values({
-        organizationId: org.id,
-        planId: freePlan.id,
-        provider: "internal",
-        status: "active",
-        billingCycle: "monthly",
-      });
+    if (existing) {
+      return c.json({ error: "An account with this email already exists" }, 409);
     }
 
-    await tx.insert(sessions).values({
-      userId: user.id,
-      tokenHash,
-      expiresAt,
+    const passwordHash = await hashPassword(password);
+    const rawToken = generateSecureToken(32);
+    const tokenHash = await sha256Hex(rawToken);
+    const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+    const orgName = organizationName ?? `${name}'s Workspace`;
+
+    const result = await db.transaction(async (tx) => {
+      const [user] = await tx
+        .insert(users)
+        .values({
+          name,
+          email,
+          passwordHash,
+        })
+        .returning({
+          id: users.id,
+          name: users.name,
+          email: users.email,
+        });
+
+      if (!user) throw new Error("Failed to create user");
+
+      const [org] = await tx
+        .insert(organizations)
+        .values({
+          name: orgName,
+          slug: slugify(orgName),
+          ownerId: user.id,
+        })
+        .returning({
+          id: organizations.id,
+          name: organizations.name,
+          slug: organizations.slug,
+          timezone: organizations.timezone,
+        });
+
+      if (!org) throw new Error("Failed to create organization");
+
+      await tx.insert(organizationMembers).values({
+        organizationId: org.id,
+        userId: user.id,
+        role: "owner",
+      });
+
+      const [project] = await tx
+        .insert(projects)
+        .values({
+          organizationId: org.id,
+          name: "Production",
+          slug: "production",
+          environment: "production",
+        })
+        .returning({
+          id: projects.id,
+          name: projects.name,
+          slug: projects.slug,
+          environment: projects.environment,
+        });
+
+      await tx.insert(notificationChannels).values({
+        organizationId: org.id,
+        channelType: "email",
+        name: "Default Email",
+        configuration: { emails: [email] },
+        isActive: true,
+      });
+
+      // Ensure free plan exists even on an unseeded database
+      const freePlanDef = PLANS.free;
+      await tx
+        .insert(plans)
+        .values({
+          code: freePlanDef.code,
+          name: freePlanDef.name,
+          priceInrPaise: freePlanDef.priceInrPaise,
+          maxMonitors: freePlanDef.maxMonitors,
+          minIntervalSeconds: freePlanDef.minIntervalSeconds,
+          historyDays: freePlanDef.historyDays,
+          maxMembers: freePlanDef.maxMembers,
+          features: freePlanDef.features,
+        })
+        .onConflictDoNothing({ target: plans.code });
+
+      const [freePlan] = await tx
+        .select({ id: plans.id })
+        .from(plans)
+        .where(eq(plans.code, "free"))
+        .limit(1);
+
+      if (freePlan) {
+        await tx.insert(subscriptions).values({
+          organizationId: org.id,
+          planId: freePlan.id,
+          provider: "internal",
+          status: "active",
+          billingCycle: "monthly",
+        });
+      }
+
+      await tx.insert(sessions).values({
+        userId: user.id,
+        tokenHash,
+        expiresAt,
+      });
+
+      return { user, org, project };
     });
 
-    return { user, org, project };
-  });
-
-  setSessionCookie(c, rawToken, c.env.APP_BASE_URL ?? "");
-  return c.json(result, 201);
+    setSessionCookie(c, rawToken, c.env.APP_BASE_URL ?? "");
+    return c.json(result, 201);
+  } finally {
+    c.executionCtx.waitUntil(pool.end().catch(() => {}));
+  }
 });
 
 authRoutes.post("/login", async (c) => {
@@ -196,6 +199,7 @@ authRoutes.post("/login", async (c) => {
       name: users.name,
       email: users.email,
       passwordHash: users.passwordHash,
+      systemRole: users.systemRole,
     })
     .from(users)
     .where(eq(users.email, email))
@@ -221,6 +225,7 @@ authRoutes.post("/login", async (c) => {
       id: user.id,
       name: user.name,
       email: user.email,
+      systemRole: user.systemRole,
     },
   });
 });
@@ -248,6 +253,7 @@ authRoutes.get("/me", requireAuth, async (c) => {
       id: users.id,
       name: users.name,
       email: users.email,
+      systemRole: users.systemRole,
       emailVerifiedAt: users.emailVerifiedAt,
       createdAt: users.createdAt,
     })

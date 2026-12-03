@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -39,6 +40,12 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const router = useRouter();
   const { loading, user, org } = useWorkspace();
+
+  useEffect(() => {
+    if (!loading && user?.systemRole === "super_admin") {
+      router.replace("/admin");
+    }
+  }, [loading, user, router]);
 
   async function handleLogout() {
     await apiFetch("/api/v1/auth/logout", { method: "POST" }).catch(() => {});

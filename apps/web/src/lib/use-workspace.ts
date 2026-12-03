@@ -24,6 +24,7 @@ export interface MeResponse {
     id: string;
     name: string;
     email: string;
+    systemRole?: "user" | "super_admin";
   };
   organizations: OrgSummary[];
 }

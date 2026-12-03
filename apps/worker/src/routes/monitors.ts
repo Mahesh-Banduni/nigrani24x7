@@ -77,9 +77,8 @@ monitorRoutes.post("/:orgId/monitors", requireOrgAccess("member"), async (c) => 
 
   const input = body.data;
   const { db, pool } = createPoolDb(c.env.DATABASE_URL);
-  c.executionCtx.waitUntil(pool.end());
-
-  // Verify project belongs to org
+  try {
+    // Verify project belongs to org
   const [project] = await db
     .select({ id: projects.id })
     .from(projects)
@@ -188,7 +187,10 @@ monitorRoutes.post("/:orgId/monitors", requireOrgAccess("member"), async (c) => 
     return created;
   });
 
-  return c.json({ monitor }, 201);
+    return c.json({ monitor }, 201);
+  } finally {
+    c.executionCtx.waitUntil(pool.end().catch(() => {}));
+  }
 });
 
 monitorRoutes.get(
@@ -235,9 +237,8 @@ monitorRoutes.patch(
 
     const input = body.data;
     const { db, pool } = createPoolDb(c.env.DATABASE_URL);
-    c.executionCtx.waitUntil(pool.end());
-
-    const [existing] = await db
+    try {
+      const [existing] = await db
       .select()
       .from(monitors)
       .where(
@@ -331,7 +332,10 @@ monitorRoutes.patch(
       return row;
     });
 
-    return c.json({ monitor: updated });
+      return c.json({ monitor: updated });
+    } finally {
+      c.executionCtx.waitUntil(pool.end().catch(() => {}));
+    }
   }
 );
 

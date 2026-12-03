@@ -5,7 +5,11 @@ const mockEnv = {
   DATABASE_URL: "",
   ENCRYPTION_KEY: "",
   SESSION_SECRET: "test-secret",
-  RESEND_API_KEY: "",
+  SMTP_HOST: "",
+  SMTP_PORT: "587",
+  SMTP_SECURE: "false",
+  SMTP_USER: "",
+  SMTP_PASS: "",
   EMAIL_FROM: "alerts@nigrani24x7.com",
   APP_BASE_URL: "http://localhost:3000",
 };
@@ -50,5 +54,16 @@ describe("Hono API routes", () => {
       mockEnv
     );
     expect(res.status).toBe(400);
+  });
+
+  it("rejects unauthenticated access to admin routes", async () => {
+    const overviewRes = await app.request("/api/v1/admin/overview", {}, mockEnv);
+    expect(overviewRes.status).toBe(401);
+
+    const usersRes = await app.request("/api/v1/admin/users", {}, mockEnv);
+    expect(usersRes.status).toBe(401);
+
+    const orgsRes = await app.request("/api/v1/admin/organizations", {}, mockEnv);
+    expect(orgsRes.status).toBe(401);
   });
 });
