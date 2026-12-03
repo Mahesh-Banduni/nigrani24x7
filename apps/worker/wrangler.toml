@@ -5,7 +5,3 @@ compatibility_flags = ["nodejs_compat"]
 
 [triggers]
 crons = ["* * * * *"]
-
-[vars]
-APP_BASE_URL = "http://localhost:3000"
-EMAIL_FROM = "alerts@nigrani24x7.com"
