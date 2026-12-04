@@ -15,10 +15,25 @@ import { runScheduledCycle } from "./engine/scheduler.js";
 
 export const app = new Hono<AppEnv>();
 
+function resolveCorsOrigin(
+  requestOrigin: string | undefined,
+  configuredOrigins: string | undefined
+): string {
+  const allowed = (configuredOrigins || "http://localhost:3000")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  if (requestOrigin && allowed.includes(requestOrigin)) {
+    return requestOrigin;
+  }
+  return allowed[0] ?? "http://localhost:3000";
+}
+
 app.use("/api/*", async (c, next) => {
-  const origin = c.env?.APP_BASE_URL || "http://localhost:3000";
   const middleware = cors({
-    origin,
+    origin: (requestOrigin) =>
+      resolveCorsOrigin(requestOrigin, c.env?.APP_BASE_URL),
     credentials: true,
     allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"],

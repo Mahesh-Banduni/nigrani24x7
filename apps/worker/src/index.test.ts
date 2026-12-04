@@ -66,4 +66,25 @@ describe("Hono API routes", () => {
     const orgsRes = await app.request("/api/v1/admin/organizations", {}, mockEnv);
     expect(orgsRes.status).toBe(401);
   });
+
+  it("supports comma-separated APP_BASE_URL origins for CORS", async () => {
+    const multiOriginEnv = {
+      ...mockEnv,
+      APP_BASE_URL:
+        "https://nigrani24x7-web.example.workers.dev, http://localhost:3000",
+    };
+
+    const res = await app.request(
+      "/api/v1",
+      {
+        headers: { Origin: "http://localhost:3000" },
+      },
+      multiOriginEnv
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(
+      "http://localhost:3000"
+    );
+    expect(res.headers.get("Access-Control-Allow-Credentials")).toBe("true");
+  });
 });
