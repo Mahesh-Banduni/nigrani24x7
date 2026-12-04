@@ -68,7 +68,7 @@ function withSecurityHeaders(res: NextResponse): NextResponse {
   return res;
 }
 
-export const proxy = auth((req) => {
+export const middleware = auth((req) => {
   const { pathname, search } = req.nextUrl;
 
   // 1. Custom domain rewrite to site pages (when accessed via a non-root custom domain)
