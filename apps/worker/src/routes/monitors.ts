@@ -3,6 +3,7 @@ import { and, count, desc, eq } from "drizzle-orm";
 import {
   PLANS,
   createMonitorSchema,
+  monitorListQuerySchema,
   updateMonitorSchema,
 } from "@nigrani24x7/shared";
 import {
@@ -18,10 +19,15 @@ import {
 } from "@nigrani24x7/db";
 import type { AppEnv } from "../env.js";
 import { validateTargetUrl } from "../engine/ssrf.js";
+import { dashboardCache, orgPlanLimitCache } from "../lib/cache.js";
 import { encryptSecret, generateSecureToken } from "../lib/crypto.js";
-import { parseJsonBody } from "../lib/validation.js";
+import {
+  parseJsonBody,
+  parseQuery,
+  parseUuidParam,
+} from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
-import { requireOrgAccess } from "../middleware/org.js";
+import { requireOrgPermission } from "../middleware/org.js";
 
 export const monitorRoutes = new Hono<AppEnv>();
 
@@ -31,72 +37,83 @@ async function getOrgPlanLimits(
   db: ReturnType<typeof createHttpDb> | ReturnType<typeof createPoolDb>["db"],
   orgId: string
 ) {
-  const [row] = await db
-    .select({
-      maxMonitors: plans.maxMonitors,
-      minIntervalSeconds: plans.minIntervalSeconds,
-    })
-    .from(subscriptions)
-    .innerJoin(plans, eq(subscriptions.planId, plans.id))
-    .where(eq(subscriptions.organizationId, orgId))
-    .limit(1);
+  return orgPlanLimitCache.getOrSet(`plan:${orgId}`, 60_000, async () => {
+    const [row] = await db
+      .select({
+        maxMonitors: plans.maxMonitors,
+        minIntervalSeconds: plans.minIntervalSeconds,
+      })
+      .from(subscriptions)
+      .innerJoin(plans, eq(subscriptions.planId, plans.id))
+      .where(eq(subscriptions.organizationId, orgId))
+      .limit(1);
 
-  return (
-    row ?? {
-      maxMonitors: PLANS.free.maxMonitors,
-      minIntervalSeconds: PLANS.free.minIntervalSeconds,
-    }
-  );
+    return (
+      row ?? {
+        maxMonitors: PLANS.free.maxMonitors,
+        minIntervalSeconds: PLANS.free.minIntervalSeconds,
+      }
+    );
+  });
 }
 
-monitorRoutes.get("/:orgId/monitors", requireOrgAccess("viewer"), async (c) => {
-  const orgId = c.req.param("orgId");
-  const type = c.req.query("type");
-  const status = c.req.query("status");
-  const projectId = c.req.query("projectId");
+monitorRoutes.get(
+  "/:orgId/monitors",
+  requireOrgPermission("monitor:read"),
+  async (c) => {
+    const orgId = c.req.param("orgId");
+    const query = parseQuery(c, monitorListQuerySchema);
+    if (!query.ok) return query.response;
 
-  const conditions = [eq(monitors.organizationId, orgId)];
-  if (type) conditions.push(eq(monitors.type, type));
-  if (status) conditions.push(eq(monitors.status, status));
-  if (projectId) conditions.push(eq(monitors.projectId, projectId));
+    const conditions = [eq(monitors.organizationId, orgId)];
+    if (query.data.type) conditions.push(eq(monitors.type, query.data.type));
+    if (query.data.status)
+      conditions.push(eq(monitors.status, query.data.status));
+    if (query.data.projectId)
+      conditions.push(eq(monitors.projectId, query.data.projectId));
+    if (query.data.healthStatus)
+      conditions.push(eq(monitors.healthStatus, query.data.healthStatus));
 
-  const db = createHttpDb(c.env.DATABASE_URL);
-  const rows = await db
-    .select()
-    .from(monitors)
-    .where(and(...conditions))
-    .orderBy(desc(monitors.createdAt));
+    const db = createHttpDb(c.env.DATABASE_URL);
+    const rows = await db
+      .select()
+      .from(monitors)
+      .where(and(...conditions))
+      .orderBy(desc(monitors.createdAt));
 
-  return c.json({ monitors: rows });
-});
-
-monitorRoutes.post("/:orgId/monitors", requireOrgAccess("member"), async (c) => {
-  const orgId = c.req.param("orgId");
-  const body = await parseJsonBody(c, createMonitorSchema);
-  if (!body.ok) return body.response;
-
-  const input = body.data;
-  const { db, pool } = createPoolDb(c.env.DATABASE_URL);
-  try {
-    // Verify project belongs to org
-  const [project] = await db
-    .select({ id: projects.id })
-    .from(projects)
-    .where(
-      and(eq(projects.id, input.projectId), eq(projects.organizationId, orgId))
-    )
-    .limit(1);
-
-  if (!project) {
-    return c.json({ error: "Project not found in organization" }, 404);
+    return c.json({ monitors: rows });
   }
+);
 
-  // Enforce plan quotas
-  const limits = await getOrgPlanLimits(db, orgId);
-  const [usage] = await db
-    .select({ total: count() })
-    .from(monitors)
-    .where(eq(monitors.organizationId, orgId));
+monitorRoutes.post(
+  "/:orgId/monitors",
+  requireOrgPermission("monitor:write"),
+  async (c) => {
+    const orgId = c.req.param("orgId");
+    const body = await parseJsonBody(c, createMonitorSchema);
+    if (!body.ok) return body.response;
+
+    const input = body.data;
+    const { db, pool } = createPoolDb(c.env.DATABASE_URL);
+    try {
+      // Verify project, plan limits, and current usage in parallel
+      const [[project], limits, [usage]] = await Promise.all([
+        db
+          .select({ id: projects.id })
+          .from(projects)
+          .where(
+            and(
+              eq(projects.id, input.projectId),
+              eq(projects.organizationId, orgId)
+            )
+          )
+          .limit(1),
+        getOrgPlanLimits(db, orgId),
+        db
+          .select({ total: count() })
+          .from(monitors)
+          .where(eq(monitors.organizationId, orgId)),
+      ]);
 
   if ((usage?.total ?? 0) >= limits.maxMonitors) {
     return c.json(
@@ -195,29 +212,32 @@ monitorRoutes.post("/:orgId/monitors", requireOrgAccess("member"), async (c) => 
 
 monitorRoutes.get(
   "/:orgId/monitors/:monitorId",
-  requireOrgAccess("viewer"),
+  requireOrgPermission("monitor:read"),
   async (c) => {
     const orgId = c.req.param("orgId");
-    const monitorId = c.req.param("monitorId");
+    const monitorIdParam = parseUuidParam(c, "monitorId");
+    if (!monitorIdParam.ok) return monitorIdParam.response;
+    const monitorId = monitorIdParam.value;
     const db = createHttpDb(c.env.DATABASE_URL);
 
-    const [monitor] = await db
-      .select()
-      .from(monitors)
-      .where(
-        and(eq(monitors.id, monitorId), eq(monitors.organizationId, orgId))
-      )
-      .limit(1);
+    const [[monitor], [secretRow]] = await Promise.all([
+      db
+        .select()
+        .from(monitors)
+        .where(
+          and(eq(monitors.id, monitorId), eq(monitors.organizationId, orgId))
+        )
+        .limit(1),
+      db
+        .select({ id: monitorSecrets.id })
+        .from(monitorSecrets)
+        .where(eq(monitorSecrets.monitorId, monitorId))
+        .limit(1),
+    ]);
 
     if (!monitor) {
       return c.json({ error: "Monitor not found" }, 404);
     }
-
-    const [secretRow] = await db
-      .select({ id: monitorSecrets.id })
-      .from(monitorSecrets)
-      .where(eq(monitorSecrets.monitorId, monitor.id))
-      .limit(1);
 
     return c.json({
       monitor,
@@ -228,10 +248,12 @@ monitorRoutes.get(
 
 monitorRoutes.patch(
   "/:orgId/monitors/:monitorId",
-  requireOrgAccess("member"),
+  requireOrgPermission("monitor:write"),
   async (c) => {
     const orgId = c.req.param("orgId");
-    const monitorId = c.req.param("monitorId");
+    const monitorIdParam = parseUuidParam(c, "monitorId");
+    if (!monitorIdParam.ok) return monitorIdParam.response;
+    const monitorId = monitorIdParam.value;
     const body = await parseJsonBody(c, updateMonitorSchema);
     if (!body.ok) return body.response;
 
@@ -341,10 +363,12 @@ monitorRoutes.patch(
 
 monitorRoutes.delete(
   "/:orgId/monitors/:monitorId",
-  requireOrgAccess("member"),
+  requireOrgPermission("monitor:delete"),
   async (c) => {
     const orgId = c.req.param("orgId");
-    const monitorId = c.req.param("monitorId");
+    const monitorIdParam = parseUuidParam(c, "monitorId");
+    if (!monitorIdParam.ok) return monitorIdParam.response;
+    const monitorId = monitorIdParam.value;
     const db = createHttpDb(c.env.DATABASE_URL);
 
     const deleted = await db
@@ -358,16 +382,19 @@ monitorRoutes.delete(
       return c.json({ error: "Monitor not found" }, 404);
     }
 
+    dashboardCache.deleteByPrefix(`dashboard:${orgId}:`);
     return c.json({ ok: true });
   }
 );
 
 monitorRoutes.post(
   "/:orgId/monitors/:monitorId/pause",
-  requireOrgAccess("member"),
+  requireOrgPermission("monitor:write"),
   async (c) => {
     const orgId = c.req.param("orgId");
-    const monitorId = c.req.param("monitorId");
+    const monitorIdParam = parseUuidParam(c, "monitorId");
+    if (!monitorIdParam.ok) return monitorIdParam.response;
+    const monitorId = monitorIdParam.value;
     const db = createHttpDb(c.env.DATABASE_URL);
 
     const [updated] = await db
@@ -382,16 +409,19 @@ monitorRoutes.post(
       return c.json({ error: "Monitor not found" }, 404);
     }
 
+    dashboardCache.deleteByPrefix(`dashboard:${orgId}:`);
     return c.json({ monitor: updated });
   }
 );
 
 monitorRoutes.post(
   "/:orgId/monitors/:monitorId/resume",
-  requireOrgAccess("member"),
+  requireOrgPermission("monitor:write"),
   async (c) => {
     const orgId = c.req.param("orgId");
-    const monitorId = c.req.param("monitorId");
+    const monitorIdParam = parseUuidParam(c, "monitorId");
+    if (!monitorIdParam.ok) return monitorIdParam.response;
+    const monitorId = monitorIdParam.value;
     const db = createHttpDb(c.env.DATABASE_URL);
 
     const [existing] = await db
@@ -433,14 +463,23 @@ monitorRoutes.post(
 
 monitorRoutes.get(
   "/:orgId/monitors/:monitorId/checks",
-  requireOrgAccess("viewer"),
+  requireOrgPermission("monitor:read"),
   async (c) => {
     const orgId = c.req.param("orgId");
-    const monitorId = c.req.param("monitorId");
-    const limitParam = Number(c.req.query("limit") ?? "50");
-    const limit = Number.isFinite(limitParam)
-      ? Math.min(Math.max(limitParam, 1), 200)
-      : 50;
+    const monitorIdParam = parseUuidParam(c, "monitorId");
+    if (!monitorIdParam.ok) return monitorIdParam.response;
+    const monitorId = monitorIdParam.value;
+    const rawPage = Number(c.req.query("page") ?? "1");
+    const rawPageSize = Number(
+      c.req.query("pageSize") ?? c.req.query("limit") ?? "15"
+    );
+    const page =
+      Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+    const pageSize =
+      Number.isFinite(rawPageSize) && rawPageSize >= 1
+        ? Math.min(100, Math.floor(rawPageSize))
+        : 15;
+    const offset = (page - 1) * pageSize;
 
     const db = createHttpDb(c.env.DATABASE_URL);
     const [monitor] = await db
@@ -456,23 +495,53 @@ monitorRoutes.get(
     }
 
     if (monitor.type === "cron") {
-      const heartbeats = await db
-        .select()
-        .from(cronHeartbeats)
-        .where(eq(cronHeartbeats.monitorId, monitor.id))
-        .orderBy(desc(cronHeartbeats.receivedAt))
-        .limit(limit);
+      const [[totalRow], heartbeats] = await Promise.all([
+        db
+          .select({ total: count() })
+          .from(cronHeartbeats)
+          .where(eq(cronHeartbeats.monitorId, monitor.id)),
+        db
+          .select()
+          .from(cronHeartbeats)
+          .where(eq(cronHeartbeats.monitorId, monitor.id))
+          .orderBy(desc(cronHeartbeats.receivedAt))
+          .limit(pageSize)
+          .offset(offset),
+      ]);
 
-      return c.json({ type: "cron", heartbeats });
+      const total = totalRow?.total ?? 0;
+      return c.json({
+        type: "cron",
+        heartbeats,
+        total,
+        page,
+        pageSize,
+        totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      });
     }
 
-    const checks = await db
-      .select()
-      .from(monitorChecks)
-      .where(eq(monitorChecks.monitorId, monitor.id))
-      .orderBy(desc(monitorChecks.checkedAt))
-      .limit(limit);
+    const [[totalRow], checks] = await Promise.all([
+      db
+        .select({ total: count() })
+        .from(monitorChecks)
+        .where(eq(monitorChecks.monitorId, monitor.id)),
+      db
+        .select()
+        .from(monitorChecks)
+        .where(eq(monitorChecks.monitorId, monitor.id))
+        .orderBy(desc(monitorChecks.checkedAt))
+        .limit(pageSize)
+        .offset(offset),
+    ]);
 
-    return c.json({ type: monitor.type, checks });
+    const total = totalRow?.total ?? 0;
+    return c.json({
+      type: monitor.type,
+      checks,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    });
   }
 );

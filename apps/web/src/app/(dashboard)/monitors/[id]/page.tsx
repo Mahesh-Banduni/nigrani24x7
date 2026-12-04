@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
 import { apiFetch, getApiBaseUrl } from "@/lib/api-client";
 import { useWorkspace } from "@/lib/use-workspace";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { PaginationBar } from "@/components/admin/pagination-bar";
 import {
   Card,
   CardContent,
@@ -48,6 +50,10 @@ export default function MonitorDetailPage() {
   const [monitor, setMonitor] = useState<MonitorDetail | null>(null);
   const [checks, setChecks] = useState<CheckRow[]>([]);
   const [heartbeats, setHeartbeats] = useState<HeartbeatRow[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
     if (!org || !params.id) return;
@@ -55,19 +61,32 @@ export default function MonitorDetailPage() {
       `/api/v1/orgs/${org.id}/monitors/${params.id}`
     )
       .then((res) => setMonitor(res.monitor))
-      .catch(() => {});
+      .catch(() => { });
+  }, [org, params.id]);
 
+  useEffect(() => {
+    if (!org || !params.id) return;
+    const query = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+    });
     apiFetch<{
       type: string;
       checks?: CheckRow[];
       heartbeats?: HeartbeatRow[];
-    }>(`/api/v1/orgs/${org.id}/monitors/${params.id}/checks`)
+      total?: number;
+      page?: number;
+      pageSize?: number;
+      totalPages?: number;
+    }>(`/api/v1/orgs/${org.id}/monitors/${params.id}/checks?${query.toString()}`)
       .then((res) => {
-        if (res.checks) setChecks(res.checks);
-        if (res.heartbeats) setHeartbeats(res.heartbeats);
+        setChecks(res.checks ?? []);
+        setHeartbeats(res.heartbeats ?? []);
+        if (typeof res.total === "number") setTotal(res.total);
+        if (typeof res.totalPages === "number") setTotalPages(res.totalPages);
       })
-      .catch(() => {});
-  }, [org, params.id]);
+      .catch(() => { });
+  }, [org, params.id, page, pageSize]);
 
   if (!monitor) {
     return (
@@ -93,18 +112,26 @@ export default function MonitorDetailPage() {
             {monitor.type.toUpperCase()} • Every {monitor.intervalSeconds / 60}m
           </p>
         </div>
-        <Badge
-          variant={
-            monitor.healthStatus === "healthy"
-              ? "default"
-              : monitor.healthStatus === "down"
-                ? "destructive"
-                : "secondary"
-          }
-          className="uppercase"
-        >
-          {monitor.healthStatus}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge
+            variant={
+              monitor.healthStatus === "healthy"
+                ? "default"
+                : monitor.healthStatus === "down"
+                  ? "destructive"
+                  : "secondary"
+            }
+            className="uppercase"
+          >
+            {monitor.healthStatus}
+          </Badge>
+          <Link
+            href={`/monitors/${monitor.id}/edit`}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <Pencil className="h-3.5 w-3.5" />Edit
+          </Link>
+        </div>
       </div>
 
       {monitor.type === "cron" && (
@@ -184,6 +211,19 @@ export default function MonitorDetailPage() {
             </ul>
           )}
         </CardContent>
+        {total > 0 && (
+          <PaginationBar
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
+        )}
       </Card>
     </div>
   );

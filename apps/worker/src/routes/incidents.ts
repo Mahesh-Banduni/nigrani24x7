@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { incidentListQuerySchema } from "@nigrani24x7/shared";
 import {
   createHttpDb,
   createPoolDb,
@@ -7,8 +8,10 @@ import {
   incidentEvents,
 } from "@nigrani24x7/db";
 import type { AppEnv } from "../env.js";
+import { dashboardCache } from "../lib/cache.js";
+import { parseQuery, parseUuidParam } from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
-import { requireOrgAccess } from "../middleware/org.js";
+import { requireOrgPermission } from "../middleware/org.js";
 
 export const incidentRoutes = new Hono<AppEnv>();
 
@@ -16,21 +19,24 @@ incidentRoutes.use("/:orgId/incidents*", requireAuth);
 
 incidentRoutes.get(
   "/:orgId/incidents",
-  requireOrgAccess("viewer"),
+  requireOrgPermission("incident:read"),
   async (c) => {
     const orgId = c.req.param("orgId");
-    const status = c.req.query("status");
-    const db = createHttpDb(c.env.DATABASE_URL);
+    const query = parseQuery(c, incidentListQuerySchema);
+    if (!query.ok) return query.response;
 
+    const db = createHttpDb(c.env.DATABASE_URL);
     const conditions = [eq(incidents.organizationId, orgId)];
-    if (status) conditions.push(eq(incidents.status, status));
+    if (query.data.status) conditions.push(eq(incidents.status, query.data.status));
+    if (query.data.severity)
+      conditions.push(eq(incidents.severity, query.data.severity));
 
     const rows = await db
       .select()
       .from(incidents)
       .where(and(...conditions))
       .orderBy(desc(incidents.startedAt))
-      .limit(100);
+      .limit(query.data.limit);
 
     return c.json({ incidents: rows });
   }
@@ -38,10 +44,12 @@ incidentRoutes.get(
 
 incidentRoutes.get(
   "/:orgId/incidents/:incidentId",
-  requireOrgAccess("viewer"),
+  requireOrgPermission("incident:read"),
   async (c) => {
     const orgId = c.req.param("orgId");
-    const incidentId = c.req.param("incidentId");
+    const incidentIdParam = parseUuidParam(c, "incidentId");
+    if (!incidentIdParam.ok) return incidentIdParam.response;
+    const incidentId = incidentIdParam.value;
     const db = createHttpDb(c.env.DATABASE_URL);
 
     const [incident] = await db
@@ -68,10 +76,12 @@ incidentRoutes.get(
 
 incidentRoutes.post(
   "/:orgId/incidents/:incidentId/acknowledge",
-  requireOrgAccess("member"),
+  requireOrgPermission("incident:write"),
   async (c) => {
     const orgId = c.req.param("orgId");
-    const incidentId = c.req.param("incidentId");
+    const incidentIdParam = parseUuidParam(c, "incidentId");
+    if (!incidentIdParam.ok) return incidentIdParam.response;
+    const incidentId = incidentIdParam.value;
     const { db, pool } = createPoolDb(c.env.DATABASE_URL);
 
     try {
@@ -103,6 +113,7 @@ incidentRoutes.post(
         return c.json({ error: "Open incident not found" }, 404);
       }
 
+      dashboardCache.deleteByPrefix(`dashboard:${orgId}:`);
       return c.json({ incident: updated });
     } finally {
       c.executionCtx.waitUntil(pool.end().catch(() => {}));
@@ -112,10 +123,12 @@ incidentRoutes.post(
 
 incidentRoutes.post(
   "/:orgId/incidents/:incidentId/resolve",
-  requireOrgAccess("member"),
+  requireOrgPermission("incident:write"),
   async (c) => {
     const orgId = c.req.param("orgId");
-    const incidentId = c.req.param("incidentId");
+    const incidentIdParam = parseUuidParam(c, "incidentId");
+    if (!incidentIdParam.ok) return incidentIdParam.response;
+    const incidentId = incidentIdParam.value;
     const { db, pool } = createPoolDb(c.env.DATABASE_URL);
 
     try {

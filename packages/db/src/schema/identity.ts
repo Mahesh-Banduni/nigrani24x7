@@ -44,6 +44,7 @@ export const sessions = pgTable(
   (table) => [
     uniqueIndex("sessions_token_hash_idx").on(table.tokenHash),
     index("sessions_user_id_idx").on(table.userId),
+    index("sessions_expires_at_idx").on(table.expiresAt),
   ]
 );
 
@@ -87,6 +88,7 @@ export const organizationMembers = pgTable(
       table.organizationId,
       table.userId
     ),
+    index("org_members_user_idx").on(table.userId),
   ]
 );
 

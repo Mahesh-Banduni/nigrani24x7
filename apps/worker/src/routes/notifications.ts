@@ -5,9 +5,9 @@ import { createHttpDb, notificationChannels } from "@nigrani24x7/db";
 import type { AppEnv } from "../env.js";
 import { validateTargetUrl } from "../engine/ssrf.js";
 import { encryptSecret } from "../lib/crypto.js";
-import { parseJsonBody } from "../lib/validation.js";
+import { parseJsonBody, parseUuidParam } from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
-import { requireOrgAccess } from "../middleware/org.js";
+import { requireOrgPermission } from "../middleware/org.js";
 
 export const notificationRoutes = new Hono<AppEnv>();
 
@@ -15,7 +15,7 @@ notificationRoutes.use("/:orgId/notification-channels*", requireAuth);
 
 notificationRoutes.get(
   "/:orgId/notification-channels",
-  requireOrgAccess("viewer"),
+  requireOrgPermission("notification:read"),
   async (c) => {
     const orgId = c.req.param("orgId");
     const db = createHttpDb(c.env.DATABASE_URL);
@@ -40,7 +40,7 @@ notificationRoutes.get(
 
 notificationRoutes.post(
   "/:orgId/notification-channels",
-  requireOrgAccess("admin"),
+  requireOrgPermission("notification:write"),
   async (c) => {
     const orgId = c.req.param("orgId");
     const body = await parseJsonBody(c, createNotificationChannelSchema);
@@ -90,10 +90,12 @@ notificationRoutes.post(
 
 notificationRoutes.delete(
   "/:orgId/notification-channels/:channelId",
-  requireOrgAccess("admin"),
+  requireOrgPermission("notification:write"),
   async (c) => {
     const orgId = c.req.param("orgId");
-    const channelId = c.req.param("channelId");
+    const channelIdParam = parseUuidParam(c, "channelId");
+    if (!channelIdParam.ok) return channelIdParam.response;
+    const channelId = channelIdParam.value;
     const db = createHttpDb(c.env.DATABASE_URL);
 
     const deleted = await db

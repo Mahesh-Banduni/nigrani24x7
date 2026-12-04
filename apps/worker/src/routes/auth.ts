@@ -15,12 +15,14 @@ import {
   subscriptions,
 } from "@nigrani24x7/db";
 import type { AppEnv } from "../env.js";
+import { sessionCache } from "../lib/cache.js";
 import {
   generateSecureToken,
   hashPassword,
   sha256Hex,
   verifyPassword,
 } from "../lib/crypto.js";
+import { rateLimit } from "../lib/rate-limit.js";
 import { parseJsonBody } from "../lib/validation.js";
 import { requireAuth, SESSION_COOKIE_NAME } from "../middleware/auth.js";
 
@@ -53,7 +55,10 @@ function setSessionCookie(
   });
 }
 
-authRoutes.post("/register", async (c) => {
+authRoutes.post(
+  "/register",
+  rateLimit({ keyPrefix: "auth-register", windowMs: 60_000, max: 10 }),
+  async (c) => {
   const body = await parseJsonBody(c, registerSchema);
   if (!body.ok) return body.response;
 
@@ -186,7 +191,10 @@ authRoutes.post("/register", async (c) => {
   }
 });
 
-authRoutes.post("/login", async (c) => {
+authRoutes.post(
+  "/login",
+  rateLimit({ keyPrefix: "auth-login", windowMs: 60_000, max: 20 }),
+  async (c) => {
   const body = await parseJsonBody(c, loginSchema);
   if (!body.ok) return body.response;
 
@@ -235,6 +243,7 @@ authRoutes.post("/logout", async (c) => {
   if (sessionToken) {
     const db = createHttpDb(c.env.DATABASE_URL);
     const tokenHash = await sha256Hex(sessionToken);
+    sessionCache.delete(tokenHash);
     await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
   }
   deleteCookie(c, SESSION_COOKIE_NAME, { path: "/" });

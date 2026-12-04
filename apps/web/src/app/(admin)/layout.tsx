@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 import {
   Activity,
   AlertTriangle,
@@ -17,7 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
-import { useWorkspace } from "@/lib/use-workspace";
+import { useWorkspace, clearWorkspaceCache } from "@/lib/use-workspace";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -51,7 +52,11 @@ export default function AdminLayout({
   const { loading, user } = useWorkspace();
 
   async function handleLogout() {
-    await apiFetch("/api/v1/auth/logout", { method: "POST" }).catch(() => {});
+    clearWorkspaceCache();
+    await Promise.allSettled([
+      apiFetch("/api/v1/auth/logout", { method: "POST" }),
+      signOut({ redirect: false }),
+    ]);
     router.push("/login");
   }
 

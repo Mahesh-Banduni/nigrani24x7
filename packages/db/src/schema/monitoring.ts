@@ -66,6 +66,11 @@ export const monitors = pgTable(
       .on(table.status, table.nextCheckAt)
       .where(sql`${table.status} = 'active'`),
     index("monitors_org_idx").on(table.organizationId),
+    index("monitors_org_health_idx").on(
+      table.organizationId,
+      table.healthStatus
+    ),
+    index("monitors_org_created_idx").on(table.organizationId, table.createdAt),
     index("monitors_project_idx").on(table.projectId),
     uniqueIndex("monitors_cron_target_idx")
       .on(table.target)
@@ -118,6 +123,7 @@ export const monitorChecks = pgTable(
       table.monitorId,
       table.checkedAt
     ),
+    index("monitor_checks_checked_at_idx").on(table.checkedAt),
   ]
 );
 

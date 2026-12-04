@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Pause, Play, Trash2, Plus } from "lucide-react";
+import { Activity, Pause, Pencil, Play, Trash2, Plus } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useWorkspace } from "@/lib/use-workspace";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -53,7 +53,7 @@ export default function MonitorsPage() {
   }, [org, filterType]);
 
   useEffect(() => {
-    load().catch(() => {});
+    load().catch(() => { });
   }, [load]);
 
   async function togglePause(m: MonitorItem) {
@@ -152,6 +152,28 @@ export default function MonitorsPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="inline-flex items-center gap-1">
+                      <Link
+                        href={`/monitors/${m.id}`}
+                        className={buttonVariants({
+                          variant: "ghost",
+                          size: "sm",
+                        })}
+                        title="Monitor"
+                      >
+                        <Activity className="h-4 w-4" />
+                        {/* <span>Monitor</span> */}
+                      </Link>
+                      <Link
+                        href={`/monitors/${m.id}/edit`}
+                        className={buttonVariants({
+                          variant: "ghost",
+                          size: "sm",
+                        })}
+                        title="Edit"
+                      >
+                        <Pencil className="h-4 w-4" />
+                        {/* <span>Edit</span> */}
+                      </Link>
                       <Button
                         variant="ghost"
                         size="icon"

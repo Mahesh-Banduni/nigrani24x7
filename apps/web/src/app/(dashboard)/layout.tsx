@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
+import { hasOrgPermission } from "@nigrani24x7/shared";
 import {
   Activity,
   LayoutDashboard,
@@ -17,7 +19,7 @@ import {
   Plus,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
-import { useWorkspace } from "@/lib/use-workspace";
+import { useWorkspace, clearWorkspaceCache } from "@/lib/use-workspace";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +50,11 @@ export default function DashboardLayout({
   }, [loading, user, router]);
 
   async function handleLogout() {
-    await apiFetch("/api/v1/auth/logout", { method: "POST" }).catch(() => {});
+    clearWorkspaceCache();
+    await Promise.allSettled([
+      apiFetch("/api/v1/auth/logout", { method: "POST" }),
+      signOut({ redirect: false }),
+    ]);
     router.push("/login");
   }
 
@@ -70,15 +76,17 @@ export default function DashboardLayout({
             </div>
           )}
 
-          <Link
-            href="/monitors/new"
-            className={cn(
-              buttonVariants({ size: "sm" }),
-              "mt-4 w-full justify-center"
-            )}
-          >
-            <Plus className="h-4 w-4" /> New Monitor
-          </Link>
+          {hasOrgPermission(org?.role, "monitor:write") && (
+            <Link
+              href="/monitors/new"
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                "mt-4 w-full justify-center"
+              )}
+            >
+              <Plus className="h-4 w-4" /> New Monitor
+            </Link>
+          )}
 
           <nav className="mt-5 space-y-1">
             {NAV_ITEMS.map((item) => {

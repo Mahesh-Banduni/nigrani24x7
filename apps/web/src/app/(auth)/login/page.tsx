@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import { Activity } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 
@@ -24,6 +25,11 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
+      await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      }).catch(() => {});
       router.push(
         res.user?.systemRole === "super_admin" ? "/admin" : "/dashboard"
       );

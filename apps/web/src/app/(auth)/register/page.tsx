@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import { Activity } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 
@@ -29,6 +30,11 @@ export default function RegisterPage() {
           organizationName: organizationName || undefined,
         }),
       });
+      await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      }).catch(() => {});
       router.push("/monitors/new");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to register");

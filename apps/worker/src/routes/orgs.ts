@@ -14,47 +14,48 @@ import {
 import type { AppEnv } from "../env.js";
 import { parseJsonBody } from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
-import { requireOrgAccess } from "../middleware/org.js";
+import { requireOrgPermission } from "../middleware/org.js";
 
 export const orgRoutes = new Hono<AppEnv>();
 
 orgRoutes.use("/:orgId/*", requireAuth);
 orgRoutes.use("/:orgId", requireAuth);
 
-orgRoutes.get("/:orgId", requireOrgAccess("viewer"), async (c) => {
+orgRoutes.get("/:orgId", requireOrgPermission("org:read"), async (c) => {
   const orgId = c.req.param("orgId");
   const db = createHttpDb(c.env.DATABASE_URL);
 
-  const [org] = await db
-    .select()
-    .from(organizations)
-    .where(eq(organizations.id, orgId))
-    .limit(1);
+  const [[org], [monitorCount], [sub]] = await Promise.all([
+    db
+      .select()
+      .from(organizations)
+      .where(eq(organizations.id, orgId))
+      .limit(1),
+    db
+      .select({ total: count() })
+      .from(monitors)
+      .where(eq(monitors.organizationId, orgId)),
+    db
+      .select({
+        status: subscriptions.status,
+        billingCycle: subscriptions.billingCycle,
+        planCode: plans.code,
+        planName: plans.name,
+        maxMonitors: plans.maxMonitors,
+        minIntervalSeconds: plans.minIntervalSeconds,
+        historyDays: plans.historyDays,
+      })
+      .from(subscriptions)
+      .innerJoin(plans, eq(subscriptions.planId, plans.id))
+      .where(eq(subscriptions.organizationId, orgId))
+      .limit(1),
+  ]);
 
   if (!org) {
     return c.json({ error: "Organization not found" }, 404);
   }
 
-  const [monitorCount] = await db
-    .select({ total: count() })
-    .from(monitors)
-    .where(eq(monitors.organizationId, orgId));
-
-  const [sub] = await db
-    .select({
-      status: subscriptions.status,
-      billingCycle: subscriptions.billingCycle,
-      planCode: plans.code,
-      planName: plans.name,
-      maxMonitors: plans.maxMonitors,
-      minIntervalSeconds: plans.minIntervalSeconds,
-      historyDays: plans.historyDays,
-    })
-    .from(subscriptions)
-    .innerJoin(plans, eq(subscriptions.planId, plans.id))
-    .where(eq(subscriptions.organizationId, orgId))
-    .limit(1);
-
+  c.header("Cache-Control", "private, max-age=15, stale-while-revalidate=30");
   return c.json({
     organization: org,
     usage: {
@@ -64,7 +65,7 @@ orgRoutes.get("/:orgId", requireOrgAccess("viewer"), async (c) => {
   });
 });
 
-orgRoutes.patch("/:orgId", requireOrgAccess("admin"), async (c) => {
+orgRoutes.patch("/:orgId", requireOrgPermission("org:update"), async (c) => {
   const orgId = c.req.param("orgId");
   const body = await parseJsonBody(c, updateOrgSchema);
   if (!body.ok) return body.response;
@@ -89,7 +90,7 @@ orgRoutes.patch("/:orgId", requireOrgAccess("admin"), async (c) => {
   return c.json({ organization: updated });
 });
 
-orgRoutes.get("/:orgId/projects", requireOrgAccess("viewer"), async (c) => {
+orgRoutes.get("/:orgId/projects", requireOrgPermission("project:read"), async (c) => {
   const orgId = c.req.param("orgId");
   const db = createHttpDb(c.env.DATABASE_URL);
 
@@ -101,7 +102,7 @@ orgRoutes.get("/:orgId/projects", requireOrgAccess("viewer"), async (c) => {
   return c.json({ projects: rows });
 });
 
-orgRoutes.post("/:orgId/projects", requireOrgAccess("member"), async (c) => {
+orgRoutes.post("/:orgId/projects", requireOrgPermission("project:write"), async (c) => {
   const orgId = c.req.param("orgId");
   const body = await parseJsonBody(c, createProjectSchema);
   if (!body.ok) return body.response;
@@ -143,7 +144,7 @@ orgRoutes.post("/:orgId/projects", requireOrgAccess("member"), async (c) => {
   return c.json({ project }, 201);
 });
 
-orgRoutes.get("/:orgId/members", requireOrgAccess("viewer"), async (c) => {
+orgRoutes.get("/:orgId/members", requireOrgPermission("team:read"), async (c) => {
   const orgId = c.req.param("orgId");
   const db = createHttpDb(c.env.DATABASE_URL);
 

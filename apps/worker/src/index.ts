@@ -51,7 +51,10 @@ app.get("/api/v1", (c) =>
   })
 );
 
-app.get("/api/v1/plans", (c) => c.json({ plans: Object.values(PLANS) }));
+app.get("/api/v1/plans", (c) => {
+  c.header("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+  return c.json({ plans: Object.values(PLANS) });
+});
 
 app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/orgs", orgRoutes);
