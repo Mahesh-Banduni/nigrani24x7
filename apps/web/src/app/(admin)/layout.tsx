@@ -28,6 +28,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 const ADMIN_NAV_ITEMS = [
   { href: "/admin", label: "Overview & Analytics", icon: Activity },
@@ -48,10 +49,13 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const { loading, user } = useWorkspace();
+  const router = useRouter();
 
   async function handleLogout() {
-    clearWorkspaceCache();
-    await signOut({ redirectTo: "/login" });
+    // clearWorkspaceCache();
+    await signOut({ redirect: false });
+    router.replace("/login");
+    router.refresh();
   }
 
   return (

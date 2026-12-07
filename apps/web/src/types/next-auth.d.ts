@@ -11,6 +11,7 @@ declare module "next-auth" {
 
   interface User {
     systemRole?: SystemRole;
+    apiSessionToken?: string;
   }
 }
 
@@ -18,5 +19,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     systemRole?: SystemRole;
+    apiSessionToken?: string;
   }
 }

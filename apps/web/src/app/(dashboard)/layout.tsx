@@ -49,8 +49,10 @@ export default function DashboardLayout({
   }, [loading, user, router]);
 
   async function handleLogout() {
-    clearWorkspaceCache();
-    await signOut({ redirectTo: "/login" });
+    // clearWorkspaceCache();
+    await signOut({ redirect: false });
+    router.replace("/login");
+    router.refresh();
   }
 
   return (

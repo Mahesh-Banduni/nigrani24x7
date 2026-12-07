@@ -1,0 +1,60 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getToken } from "next-auth/jwt";
+
+declare global {
+  interface CloudflareEnv {
+    AUTH_API: {
+      fetch(request: Request): Promise<Response>;
+    };
+  }
+}
+
+const API_BASE_URL =
+  process.env.API_BASE_URL ??
+  process.env.NEXT_PUBLIC_API_URL ??
+  "http://localhost:8787";
+
+async function proxyApiRequest(request: Request): Promise<Response> {
+  const token = await getToken({ req: request });
+  const headers = new Headers(request.headers);
+  headers.delete("cookie");
+  headers.delete("host");
+  headers.delete("content-length");
+
+  if (token?.apiSessionToken) {
+    headers.set("Cookie", `pm_session=${token.apiSessionToken}`);
+  }
+
+  const requestUrl = new URL(request.url);
+  const upstreamUrl = `${API_BASE_URL.replace(/\/+$/, "")}${requestUrl.pathname}${requestUrl.search}`;
+  const init: RequestInit = {
+    method: request.method,
+    headers,
+  };
+
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    init.body = await request.arrayBuffer();
+  }
+
+  const upstream =
+    process.env.NODE_ENV === "production"
+      ? await (await getCloudflareContext({ async: true })).env.AUTH_API.fetch(
+          new Request(upstreamUrl, init)
+        )
+      : await fetch(upstreamUrl, init);
+
+  const responseHeaders = new Headers(upstream.headers);
+  responseHeaders.delete("set-cookie");
+  return new Response(upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: responseHeaders,
+  });
+}
+
+export {
+  proxyApiRequest as DELETE,
+  proxyApiRequest as GET,
+  proxyApiRequest as PATCH,
+  proxyApiRequest as POST,
+};
