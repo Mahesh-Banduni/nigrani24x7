@@ -1,11 +1,29 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { loginSchema, type SystemRole } from "@nigrani24x7/shared";
+
+declare global {
+  interface CloudflareEnv {
+    AUTH_API: {
+      fetch(request: Request): Promise<Response>;
+    };
+  }
+}
 
 const API_BASE_URL =
   process.env.API_BASE_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
   "http://localhost:8787";
+
+async function fetchApi(url: string, init: RequestInit): Promise<Response> {
+  if (process.env.NODE_ENV === "production") {
+    const { env } = await getCloudflareContext({ async: true });
+    return env.AUTH_API.fetch(new Request(url, init));
+  }
+
+  return fetch(url, init);
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -116,7 +134,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const loginUrl = `${API_BASE_URL}/api/v1/auth/login`;
       
         try {
-          const res = await fetch(loginUrl, {
+          const res = await fetchApi(loginUrl, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

@@ -8,3 +8,7 @@ keep_vars = true
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"
+
+[[services]]
+binding = "AUTH_API"
+service = "nigrani24x7-worker"
