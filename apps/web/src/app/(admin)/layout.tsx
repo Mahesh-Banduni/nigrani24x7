@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
   Activity,
@@ -17,7 +17,6 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { apiFetch } from "@/lib/api-client";
 import { useWorkspace, clearWorkspaceCache } from "@/lib/use-workspace";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -48,16 +47,11 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { loading, user } = useWorkspace();
 
   async function handleLogout() {
     clearWorkspaceCache();
-    await Promise.allSettled([
-      apiFetch("/api/v1/auth/logout", { method: "POST" }),
-      signOut({ redirect: false }),
-    ]);
-    router.push("/login");
+    await signOut({ redirectTo: "/login" });
   }
 
   return (

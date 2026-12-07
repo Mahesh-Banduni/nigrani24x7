@@ -18,7 +18,6 @@ import {
   LogOut,
   Plus,
 } from "lucide-react";
-import { apiFetch } from "@/lib/api-client";
 import { useWorkspace, clearWorkspaceCache } from "@/lib/use-workspace";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -51,11 +50,7 @@ export default function DashboardLayout({
 
   async function handleLogout() {
     clearWorkspaceCache();
-    await Promise.allSettled([
-      apiFetch("/api/v1/auth/logout", { method: "POST" }),
-      signOut({ redirect: false }),
-    ]);
-    router.push("/login");
+    await signOut({ redirectTo: "/login" });
   }
 
   return (
