@@ -26,7 +26,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
       async authorize(credentials) {
         const parsed = loginSchema.safeParse(credentials);
-        if (!parsed.success) return null;
+        if (!parsed.success) {
+          console.error(
+            "[auth] Credentials callback received invalid fields:",
+            parsed.error.issues.map(({ path, code }) => ({ path, code }))
+          );
+          return null;
+        }
 
         try {
           const res = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
@@ -35,7 +41,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             body: JSON.stringify(parsed.data),
           });
 
-          if (!res.ok) return null;
+          if (!res.ok) {
+            const data = (await res.json().catch(() => null)) as {
+              error?: unknown;
+            } | null;
+            console.error("[auth] API login rejected:", {
+              status: res.status,
+              error:
+                typeof data?.error === "string" ? data.error : undefined,
+            });
+            return null;
+          }
 
           const data = (await res.json()) as {
             user?: {
@@ -46,7 +62,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             };
           };
 
-          if (!data.user?.id) return null;
+          if (!data.user?.id) {
+            console.error("[auth] API login response missing user id");
+            return null;
+          }
 
           return {
             id: data.user.id,
@@ -54,7 +73,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             email: data.user.email,
             systemRole: data.user.systemRole ?? "user",
           };
-        } catch {
+        } catch (error) {
+          console.error("[auth] API login request failed:", {
+            apiBaseUrl: API_BASE_URL,
+            errorName: error instanceof Error ? error.name : "UnknownError",
+            errorMessage:
+              error instanceof Error ? error.message : "Unknown error",
+          });
           return null;
         }
       },

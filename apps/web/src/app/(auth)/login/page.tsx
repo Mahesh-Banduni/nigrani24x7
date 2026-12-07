@@ -3,9 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { getSession, signIn } from "next-auth/react";
 import { Activity } from "lucide-react";
-import { apiFetch, ApiError } from "@/lib/api-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,22 +18,28 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      const res = await apiFetch<{
-        user?: { systemRole?: "user" | "super_admin" };
-      }>("/api/v1/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
-      await signIn("credentials", {
+      const result = await signIn("credentials", {
         email,
         password,
         redirect: false,
-      }).catch(() => {});
+      });
+
+      if (!result || result.error) {
+        setError("Invalid email or password");
+        return;
+      }
+
+      const session = await getSession();
+      if (!session?.user) {
+        setError("Sign in succeeded, but the session could not be loaded");
+        return;
+      }
+
       router.push(
-        res.user?.systemRole === "super_admin" ? "/admin" : "/dashboard"
+        session.user.systemRole === "super_admin" ? "/admin" : "/dashboard"
       );
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to sign in");
+    } catch {
+      setError("Failed to sign in. Please try again.");
     } finally {
       setLoading(false);
     }
