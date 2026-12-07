@@ -35,7 +35,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         try {
-          const res = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
+          const loginUrl = `${API_BASE_URL}/api/v1/auth/login`;
+          const res = await fetch(loginUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(parsed.data),
@@ -46,6 +47,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               error?: unknown;
             } | null;
             console.error("[auth] API login rejected:", {
+              requestUrl: loginUrl,
+              responseUrl: res.url,
               status: res.status,
               error:
                 typeof data?.error === "string" ? data.error : undefined,
