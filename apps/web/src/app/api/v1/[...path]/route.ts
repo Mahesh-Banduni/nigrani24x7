@@ -17,8 +17,23 @@ const API_BASE_URL =
 async function proxyApiRequest(request: Request): Promise<Response> {
   const token = await getToken({
     req: request,
-    secret: process.env.AUTH_SECRET,
+    secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
   });
+
+  const requestUrl = new URL(request.url);
+  const publicApiPaths = new Set([
+    "/api/v1/auth/login",
+    "/api/v1/auth/register",
+    "/api/v1/plans",
+  ]);
+
+  if (!token?.apiSessionToken && !publicApiPaths.has(requestUrl.pathname)) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
   const headers = new Headers(request.headers);
   headers.delete("cookie");
   headers.delete("host");
@@ -28,7 +43,6 @@ async function proxyApiRequest(request: Request): Promise<Response> {
     headers.set("Cookie", `pm_session=${token.apiSessionToken}`);
   }
 
-  const requestUrl = new URL(request.url);
   const upstreamUrl = `${API_BASE_URL.replace(/\/+$/, "")}${requestUrl.pathname}${requestUrl.search}`;
   const init: RequestInit = {
     method: request.method,

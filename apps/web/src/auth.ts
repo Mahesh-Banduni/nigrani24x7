@@ -29,7 +29,7 @@ async function fetchApi(
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  secret: process.env.AUTH_SECRET,
+  secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
   trustHost: true,
   session: {
     strategy: "jwt",
@@ -104,9 +104,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             return null;
           }
 
-          const apiSessionToken = res
-            .headers.get("set-cookie")
-            ?.match(/(?:^|,\s*)pm_session=([^;,\s]+)/)?.[1];
+          const setCookieHeaders =
+            typeof res.headers.getSetCookie === "function"
+              ? res.headers.getSetCookie()
+              : [res.headers.get("set-cookie")].filter(
+                  (value): value is string => Boolean(value)
+                );
+          const apiSessionToken = setCookieHeaders
+            .flatMap((header) => header.split(/,(?=\s*[\w-]+=)/))
+            .map((header) => {
+              const match = header.match(
+                /(?:^|[;,]\s*)pm_session=([^;,\s]+)/
+              );
+              return match?.[1];
+            })
+            .find(Boolean);
           if (!apiSessionToken) {
             console.error("[auth] API login response missing session cookie");
             return null;
