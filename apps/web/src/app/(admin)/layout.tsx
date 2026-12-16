@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
 import {
   Activity,
   AlertTriangle,
@@ -17,7 +16,8 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { useWorkspace, clearWorkspaceCache } from "@/lib/use-workspace";
+import { useWorkspace } from "@/lib/use-workspace";
+import { signOutEverywhere } from "@/lib/sign-out";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -52,10 +52,12 @@ export default function AdminLayout({
   const router = useRouter();
 
   async function handleLogout() {
-    // clearWorkspaceCache();
-    await signOut({ redirect: false });
-    router.replace("/login");
-    router.refresh();
+    try {
+      await signOutEverywhere();
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
   }
 
   return (
