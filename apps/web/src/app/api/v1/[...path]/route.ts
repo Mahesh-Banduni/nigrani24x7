@@ -18,6 +18,7 @@ async function proxyApiRequest(request: Request): Promise<Response> {
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
+    secureCookie: process.env.NODE_ENV === "production",
   });
 
   const requestUrl = new URL(request.url);
@@ -39,7 +40,7 @@ async function proxyApiRequest(request: Request): Promise<Response> {
   headers.delete("host");
   headers.delete("content-length");
 
-  if (token?.apiSessionToken) {
+  if (typeof token?.apiSessionToken === "string") {
     headers.set("Cookie", `pm_session=${token.apiSessionToken}`);
   }
 
