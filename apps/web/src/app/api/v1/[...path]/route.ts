@@ -15,7 +15,10 @@ const API_BASE_URL =
   "http://localhost:8787";
 
 async function proxyApiRequest(request: Request): Promise<Response> {
-  const token = await getToken({ req: request });
+  const token = await getToken({
+    req: request,
+    secret: process.env.AUTH_SECRET,
+  });
   const headers = new Headers(request.headers);
   headers.delete("cookie");
   headers.delete("host");
