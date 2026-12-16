@@ -49,11 +49,7 @@ export default function DashboardLayout({
   }, [loading, user, router]);
 
   async function handleLogout() {
-    try {
-      await signOutEverywhere();
-    } finally {
-      window.location.replace("/login");
-    }
+    await signOutEverywhere();
   }
 
   return (

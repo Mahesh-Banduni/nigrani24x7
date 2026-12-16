@@ -50,11 +50,7 @@ export default function AdminLayout({
   const { loading, user } = useWorkspace();
 
   async function handleLogout() {
-    try {
-      await signOutEverywhere();
-    } finally {
-      window.location.replace("/login");
-    }
+    await signOutEverywhere();
   }
 
   return (

@@ -11,8 +11,8 @@ export async function signOutEverywhere(): Promise<void> {
     });
   } catch (error) {
     console.error("[auth] API session revocation failed during sign out:", error);
-  } finally {
-    clearWorkspaceCache();
-    await signOut({ redirect: false });
   }
+
+  clearWorkspaceCache();
+  await signOut({ redirect: true, redirectTo: "/login" });
 }
