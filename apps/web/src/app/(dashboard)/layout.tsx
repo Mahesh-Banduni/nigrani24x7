@@ -52,8 +52,7 @@ export default function DashboardLayout({
     try {
       await signOutEverywhere();
     } finally {
-      router.replace("/login");
-      router.refresh();
+      window.location.replace("/login");
     }
   }
 
