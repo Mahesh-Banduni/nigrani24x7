@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" fill="none" role="img" aria-label="Incident alert notifications and instant recovery signal">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="720" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#070A0D"/><stop offset="0.6" stop-color="#0D1116"/><stop offset="1" stop-color="#080C0F"/>
+    </linearGradient>
+    <radialGradient id="amberGlow" cx="0" cy="0" r="1" gradientTransform="translate(760 250) scale(340)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F59E0B" stop-opacity="0.24"/><stop offset="1" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="greenGlow" cx="0" cy="0" r="1" gradientTransform="translate(460 520) scale(320)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10B981" stop-opacity="0.22"/><stop offset="1" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" stroke="#1B2530" stroke-opacity="0.4"/></pattern>
+  </defs>
+
+  <rect width="1200" height="720" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="720" rx="24" fill="url(#grid)"/>
+  <circle cx="760" cy="250" r="340" fill="url(#amberGlow)"/>
+  <circle cx="460" cy="520" r="320" fill="url(#greenGlow)"/>
+
+  <!-- Pulse rings around incident -->
+  <circle cx="820" cy="300" r="190" stroke="#F59E0B" stroke-opacity="0.10" stroke-width="1.5"/>
+  <circle cx="820" cy="300" r="140" stroke="#F59E0B" stroke-opacity="0.18" stroke-width="1.5"/>
+  <circle cx="820" cy="300" r="92" stroke="#F59E0B" stroke-opacity="0.28" stroke-width="1.5"/>
+  <circle cx="820" cy="300" r="44" fill="#F59E0B" fill-opacity="0.18" filter="url(#blur)"/>
+  <circle cx="820" cy="300" r="34" fill="#17202A" stroke="#F59E0B" stroke-opacity="0.7" stroke-width="2"/>
+  <path d="M820 284V302" stroke="#FBBF24" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="820" cy="313" r="2.5" fill="#FBBF24"/>
+
+  <!-- Email alert card -->
+  <g>
+    <rect x="120" y="118" width="470" height="170" rx="16" fill="#121A22" stroke="#2A3744" stroke-width="1.5"/>
+    <rect x="120" y="118" width="470" height="44" rx="16" fill="#18222C"/>
+    <path d="M120 146H590V162H120V146Z" fill="#18222C"/>
+    <circle cx="148" cy="140" r="6" fill="#FBBF24"/>
+    <rect x="166" y="135" width="150" height="9" rx="4.5" fill="#E2E8F0" fill-opacity="0.85"/>
+    <rect x="500" y="135" width="66" height="8" rx="4" fill="#64748B"/>
+    <rect x="148" y="184" width="36" height="36" rx="10" fill="#F59E0B" fill-opacity="0.16"/>
+    <path d="M166 193V203" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="166" cy="210" r="1.6" fill="#FBBF24"/>
+    <rect x="200" y="184" width="220" height="11" rx="5.5" fill="#F1F5F9" fill-opacity="0.9"/>
+    <rect x="200" y="204" width="310" height="8" rx="4" fill="#64748B"/>
+    <rect x="200" y="220" width="260" height="8" rx="4" fill="#475569"/>
+    <rect x="148" y="252" width="124" height="20" rx="6" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-opacity="0.4"/>
+    <rect x="164" y="259" width="92" height="6" rx="3" fill="#FCD34D"/>
+  </g>
+
+  <!-- Slack / webhook card -->
+  <g>
+    <rect x="590" y="430" width="490" height="168" rx="16" fill="#121A22" stroke="#2A3744" stroke-width="1.5"/>
+    <circle cx="622" cy="466" r="12" fill="#38BDF8" fill-opacity="0.2"/>
+    <path d="M617 466H627M622 461V471" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>
+    <rect x="646" y="458" width="150" height="10" rx="5" fill="#E2E8F0" fill-opacity="0.9"/>
+    <rect x="980" y="460" width="74" height="8" rx="4" fill="#64748B"/>
+    <rect x="622" y="494" width="426" height="1" fill="#24303C"/>
+    <circle cx="636" cy="526" r="6" fill="#34D399"/>
+    <rect x="654" y="518" width="280" height="10" rx="5" fill="#CBD5E1" fill-opacity="0.85"/>
+    <rect x="654" y="538" width="350" height="8" rx="4" fill="#64748B"/>
+    <rect x="622" y="562" width="96" height="20" rx="6" fill="#10B981" fill-opacity="0.14" stroke="#10B981" stroke-opacity="0.35"/>
+    <rect x="638" y="569" width="64" height="6" rx="3" fill="#6EE7B7"/>
+  </g>
+
+  <!-- Recovery card -->
+  <g>
+    <rect x="130" y="390" width="380" height="148" rx="16" fill="#0E1B18" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="164" cy="428" r="14" fill="#10B981" fill-opacity="0.18"/>
+    <path d="M158 428L163 433L171 423" stroke="#34D399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="190" y="421" width="180" height="11" rx="5.5" fill="#D1FAE5"/>
+    <rect x="190" y="441" width="250" height="8" rx="4" fill="#6EE7B7" fill-opacity="0.55"/>
+    <rect x="158" y="476" width="324" height="1" fill="#10B981" fill-opacity="0.2"/>
+    <rect x="158" y="494" width="110" height="20" rx="6" fill="#10B981" fill-opacity="0.16"/>
+    <rect x="174" y="501" width="78" height="6" rx="3" fill="#6EE7B7"/>
+    <rect x="390" y="494" width="92" height="20" rx="6" fill="#1E293B"/>
+    <rect x="406" y="501" width="60" height="6" rx="3" fill="#64748B"/>
+  </g>
+
+  <!-- Delivery channels badge -->
+  <g>
+    <rect x="760" y="100" width="320" height="60" rx="14" fill="#101820" fill-opacity="0.95" stroke="#263340"/>
+    <circle cx="790" cy="130" r="6" fill="#34D399"/>
+    <rect x="808" y="120" width="132" height="9" rx="4.5" fill="#E2E8F0" fill-opacity="0.85"/>
+    <rect x="808" y="136" width="210" height="6" rx="3" fill="#475569"/>
+  </g>
+</svg>

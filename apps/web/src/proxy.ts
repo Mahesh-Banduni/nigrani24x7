@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 
-const PUBLIC_PAGE_ROUTES = new Set(["/", "/login", "/register"]);
+const PUBLIC_PAGE_ROUTES = new Set([
+  "/",
+  "/features",
+  "/pricing",
+  "/about",
+  "/contact",
+  "/login",
+  "/register",
+]);
 const PUBLIC_API_PREFIXES = [
   "/api/auth",
   "/api/health",

@@ -35,6 +35,13 @@ import {
   auditLogs,
 } from "@nigrani24x7/db";
 import type { AppEnv } from "../env.js";
+import {
+  buildTimeSeries,
+  computeLatencyHistogram,
+  computePercentiles,
+  computeStatusCodeBreakdown,
+  resolveAnalyticsRange,
+} from "../lib/analytics.js";
 import { hashPassword, verifyPassword } from "../lib/crypto.js";
 import { sendSmtpEmail } from "../engine/outbox.js";
 import { parseJsonBody } from "../lib/validation.js";
@@ -75,6 +82,9 @@ const updateIncidentSchema = z.object({
 adminRoutes.get("/overview", async (c) => {
   const db = createHttpDb(c.env.DATABASE_URL);
   const now = Date.now();
+  const { range, since: seriesSince, bucketMs } = resolveAnalyticsRange(
+    c.req.query("range")
+  );
   const since24h = new Date(now - 24 * 60 * 60 * 1000);
   const since7d = new Date(now - 7 * 24 * 60 * 60 * 1000);
 
@@ -146,13 +156,14 @@ adminRoutes.get("/overview", async (c) => {
     db
       .select({
         status: monitorChecks.status,
+        responseCode: monitorChecks.responseCode,
         responseTimeMs: monitorChecks.responseTimeMs,
         checkedAt: monitorChecks.checkedAt,
       })
       .from(monitorChecks)
-      .where(gte(monitorChecks.checkedAt, since24h))
+      .where(gte(monitorChecks.checkedAt, seriesSince))
       .orderBy(monitorChecks.checkedAt)
-      .limit(2000),
+      .limit(2500),
     db
       .select({ createdAt: users.createdAt })
       .from(users)
@@ -184,40 +195,14 @@ adminRoutes.get("/overview", async (c) => {
     planCounts.set(s.planCode, entry);
   }
 
-  // Hourly 24h series
-  const hourBuckets = new Map<
-    string,
-    { total: number; success: number; latencySum: number; latencyCount: number }
-  >();
-  for (const chk of recentChecks) {
-    const d = new Date(chk.checkedAt);
-    d.setMinutes(0, 0, 0);
-    const key = d.toISOString();
-    const b = hourBuckets.get(key) ?? {
-      total: 0,
-      success: 0,
-      latencySum: 0,
-      latencyCount: 0,
-    };
-    b.total++;
-    if (chk.status === "success") b.success++;
-    if (chk.responseTimeMs != null) {
-      b.latencySum += chk.responseTimeMs;
-      b.latencyCount++;
-    }
-    hourBuckets.set(key, b);
-  }
-
-  const series24h = Array.from(hourBuckets.entries()).map(([time, b]) => ({
-    time,
-    label: new Date(time).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-    uptimePct: b.total > 0 ? Number(((b.success / b.total) * 100).toFixed(2)) : 100,
-    avgLatencyMs: b.latencyCount > 0 ? Math.round(b.latencySum / b.latencyCount) : 0,
-    checks: b.total,
-  }));
+  // Enriched time series & latency distribution
+  const series24h = buildTimeSeries(recentChecks, range, bucketMs);
+  const allLatencies = recentChecks
+    .map((chk) => chk.responseTimeMs)
+    .filter((ms): ms is number => ms != null && Number.isFinite(ms));
+  const percentiles = computePercentiles(allLatencies);
+  const statusCodeBreakdown = computeStatusCodeBreakdown(recentChecks);
+  const latencyHistogram = computeLatencyHistogram(allLatencies);
 
   // 7-day signup series
   const dayBuckets = new Map<string, { date: string; label: string; users: number; organizations: number }>();
@@ -250,6 +235,7 @@ adminRoutes.get("/overview", async (c) => {
       : 100;
 
   return c.json({
+    range,
     totals: {
       users: userStats?.total ?? 0,
       verifiedUsers: userStats?.verified ?? 0,
@@ -279,6 +265,9 @@ adminRoutes.get("/overview", async (c) => {
     },
     planBreakdown: Array.from(planCounts.values()),
     series24h,
+    percentiles,
+    statusCodeBreakdown,
+    latencyHistogram,
     signupSeries7d: Array.from(dayBuckets.values()),
   });
 });

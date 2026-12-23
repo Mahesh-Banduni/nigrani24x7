@@ -3,9 +3,19 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Nigrani24x7 — Know before your customers do",
+  title: {
+    default: "Nigrani24x7 — Know before your customers do",
+    template: "%s | Nigrani24x7",
+  },
   description:
-    "Monitor websites, APIs, and cron jobs from one simple dashboard. Get alerted when something goes wrong.",
+    "Monitor websites, REST APIs, and scheduled cron jobs from one clean dashboard. Get instant downtime and recovery alerts without enterprise bloat.",
+  openGraph: {
+    title: "Nigrani24x7 — Know before your customers do",
+    description:
+      "Website, API, and cron monitoring with instant alerts and beautiful public status pages.",
+    type: "website",
+    siteName: "Nigrani24x7",
+  },
 
   icons: {
     icon: [
@@ -22,7 +32,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" data-scroll-behavior="smooth">
       <body className="min-h-screen bg-zinc-950 text-zinc-50 antialiased">
         {children}
       </body>
