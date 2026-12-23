@@ -15,21 +15,24 @@ import { SectionHeading } from "@/components/marketing/section-heading";
 import { CtaBanner } from "@/components/marketing/cta-banner";
 
 export const metadata: Metadata = {
-  title: "Features",
+  title: "Features: Uptime, API, Cron Heartbeats & Status Pages",
   description:
-    "Website, REST API, and cron heartbeat monitoring with reliable incident alerting, public status pages, and SSRF-safe check execution.",
+    "Explore HTTP/HTTPS website checks, authenticated REST API monitoring, cron heartbeat URLs, signed webhook alerts, and branded public status pages.",
+  alternates: {
+    canonical: "/features",
+  },
 };
 
-const CAPABILITIES = [
+const CAPABILITIES: Array<[string, boolean, boolean, boolean]> = [
   ["HTTP/HTTPS availability & status codes", true, true, true],
   ["Response-time tracking & uptime bars", true, true, true],
   ["GET / POST API checks with JSON payloads", true, true, true],
-  ["Encrypted Bearer tokens & API keys", false, true, true],
+  ["Protected Bearer tokens & access keys", false, true, true],
   ["Cron heartbeat URLs & grace periods", true, true, true],
   ["Email incident & recovery alerts", true, true, true],
-  ["HMAC-signed webhook alerts", false, true, true],
-  ["Public status pages on custom domains", false, true, true],
-  ["Multi-project workspaces & team roles", false, true, true],
+  ["Verified alert notifications", false, false, true],
+  ["Public status pages on custom domains", false, false, true],
+  ["Multi-project workspaces & team roles", false, false, true],
 ];
 
 export default function FeaturesPage() {
@@ -83,7 +86,7 @@ export default function FeaturesPage() {
                 "Configurable check intervals",
                 "Custom headers & JSON bodies",
                 "Two-strike incident detection",
-                "Bounded 1 MB response streaming",
+                "Fast, lightweight response checks",
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2 text-sm text-zinc-300">
                   <Check className="h-4 w-4 shrink-0 text-emerald-400" /> {item}
@@ -93,7 +96,8 @@ export default function FeaturesPage() {
           </div>
           <FeatureIllustration
             src="/images/global-network.svg"
-            alt="Global network of monitored endpoints and check points"
+            scene="api-checks"
+            alt="Interactive 3D request inspector showing protected headers and status code distribution"
             aspect="aspect-[1200/720]"
           />
         </div>
@@ -101,13 +105,12 @@ export default function FeaturesPage() {
         <div id="apis" className="mt-16 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6 sm:p-8">
           <div className="flex flex-wrap items-center gap-3">
             <Server className="h-5 w-5 text-sky-400" />
-            <h3 className="text-lg font-semibold text-white">Secure API credentials</h3>
+            <h3 className="text-lg font-semibold text-white">Protected credentials</h3>
           </div>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-400">
-            Bearer tokens and API keys are encrypted at rest with AES-256-GCM
-            and only decrypted in memory during check execution. Combined with
-            SSRF protection that blocks private, loopback, link-local, and
-            cloud metadata addresses, your internal endpoints stay protected.
+            Access tokens and keys are kept private and protected at all times,
+            used solely when checking the endpoints you configure. Built-in
+            safety guardrails help ensure every check runs reliably.
           </p>
         </div>
       </section>
@@ -120,7 +123,8 @@ export default function FeaturesPage() {
         <div className="marketing-container grid items-center gap-12 py-20 lg:grid-cols-2 lg:gap-16 lg:py-24">
           <FeatureIllustration
             src="/images/incident-alerts.svg"
-            alt="Incident notification cards for email and webhook delivery"
+            scene="alert-outbox"
+            alt="Interactive 3D alert delivery log showing email and notification retries"
             aspect="aspect-[1200/720]"
           />
           <div>
@@ -128,18 +132,16 @@ export default function FeaturesPage() {
               <BellRing className="h-5 w-5" />
             </span>
             <h2 className="mt-6 text-3xl font-semibold tracking-[-0.035em] text-white">
-              Incident &amp; alert outbox
+              Incident &amp; alert delivery
             </h2>
             <p className="mt-4 text-base leading-relaxed text-zinc-400">
-              Incidents and delivery jobs are written in the same database
-              transaction, then dispatched through a durable outbox. If a
-              provider is temporarily unavailable, alerts are retried instead
-              of disappearing.
+              Every incident triggers reliable, retried notifications so your
+              team stays informed even during temporary delivery delays.
             </p>
             <ul className="mt-7 space-y-3">
               {[
-                "Email notifications via Resend",
-                "Signed webhooks with X-Nigrani24x7-Signature",
+                "Instant email notifications",
+                "Verified notification deliveries for your workflows",
                 "Automatic resolution & recovery messages",
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2 text-sm text-zinc-300">
@@ -173,7 +175,8 @@ export default function FeaturesPage() {
           </div>
           <FeatureIllustration
             src="/images/heartbeat-timeline.svg"
-            alt="Cron heartbeat waveform with evenly spaced successful checkpoints"
+            scene="cron-scheduler"
+            alt="Interactive 3D scheduled job heartbeat matrix showing on-time and grace-period jobs"
             aspect="aspect-[1200/720]"
           />
         </div>
@@ -220,16 +223,24 @@ export default function FeaturesPage() {
             <thead>
               <tr className="border-b border-white/[0.08] text-xs uppercase tracking-[0.12em] text-zinc-500">
                 <th className="px-6 py-4 font-medium">Capability</th>
-                <th className="px-6 py-4 font-medium">Core checks</th>
+                <th className="px-6 py-4 font-medium">Free</th>
+                <th className="px-6 py-4 font-medium">Starter</th>
                 <th className="px-6 py-4 font-medium">Pro &amp; Business</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06]">
-              {CAPABILITIES.map(([label, core, advanced]) => (
-                <tr key={String(label)}>
+              {CAPABILITIES.map(([label, free, starter, advanced]) => (
+                <tr key={label}>
                   <td className="px-6 py-4 text-zinc-200">{label}</td>
                   <td className="px-6 py-4">
-                    {core ? (
+                    {free ? (
+                      <Check className="h-4 w-4 text-emerald-400" />
+                    ) : (
+                      <span className="text-zinc-600">—</span>
+                    )}
+                  </td>
+                  <td className="px-6 py-4">
+                    {starter ? (
                       <Check className="h-4 w-4 text-emerald-400" />
                     ) : (
                       <span className="text-zinc-600">—</span>
@@ -249,7 +260,7 @@ export default function FeaturesPage() {
         </div>
         <p className="mt-5 flex items-center gap-2 text-xs text-zinc-500">
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
-          SSRF protection and encrypted credentials are enabled on all plans.
+          Built-in privacy and credential protection on all plans.
         </p>
       </section>
 

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Activity,
@@ -6,17 +7,45 @@ import {
   Check,
   Clock,
   Globe,
-  Lock,
   Radio,
   ShieldCheck,
   Server,
   Sparkles,
-  Zap,
 } from "lucide-react";
+import { PLANS } from "@nigrani24x7/shared";
 import { FeatureIllustration } from "@/components/marketing/feature-illustration";
 import { SectionHeading } from "@/components/marketing/section-heading";
 import { PricingGrid } from "@/components/marketing/pricing-grid";
 import { CtaBanner } from "@/components/marketing/cta-banner";
+import { JsonLd } from "@/components/seo/json-ld";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site-config";
+
+export const metadata: Metadata = {
+  title: {
+    absolute: `Website, API & Cron Monitoring for Teams | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
+};
+
+const SOFTWARE_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: SITE_NAME,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Web",
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  offers: Object.values(PLANS).map((plan) => ({
+    "@type": "Offer",
+    name: plan.name,
+    price: String(Math.round(plan.priceInrPaise / 100)),
+    priceCurrency: "INR",
+    url: `${SITE_URL}/pricing`,
+  })),
+};
 
 const FEATURES = [
   {
@@ -31,7 +60,7 @@ const FEATURES = [
     color: "text-sky-400",
     title: "API monitoring",
     description:
-      "Test GET and POST endpoints with custom headers and JSON payloads. Credentials stay encrypted with AES-256-GCM.",
+      "Test GET and POST endpoints with custom headers and JSON payloads while keeping your credentials protected.",
   },
   {
     icon: Clock,
@@ -45,7 +74,7 @@ const FEATURES = [
     color: "text-rose-400",
     title: "Instant incident alerts",
     description:
-      "Reliable email and HMAC-signed webhook delivery through a transactional outbox, plus automatic recovery notices.",
+      "Reliable email and signed notification delivery with automatic retries and recovery notices.",
   },
   {
     icon: Radio,
@@ -57,15 +86,15 @@ const FEATURES = [
   {
     icon: ShieldCheck,
     color: "text-violet-400",
-    title: "Built-in SSRF protection",
+    title: "Built-in request protection",
     description:
-      "Private, loopback, link-local and metadata targets are blocked, with bounded response streaming on every check.",
+      "Every check runs with strict safety guardrails so your monitoring stays reliable and isolated.",
   },
 ];
 
 const METRICS = [
   { value: "24/7", label: "Scheduled checks" },
-  { value: "< 60s", label: "Fastest check interval" },
+  { value: "1 min", label: "Fastest check interval" },
   { value: "3-in-1", label: "Sites, APIs & cron jobs" },
   { value: "99.9%", label: "Alert delivery focus" },
 ];
@@ -115,6 +144,7 @@ const QUOTES = [
 export default function HomePage() {
   return (
     <>
+      <JsonLd data={SOFTWARE_SCHEMA} />
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-white/[0.06]">
         <div className="pointer-events-none absolute inset-0 soft-grid opacity-60" />
@@ -159,9 +189,9 @@ export default function HomePage() {
             <div className="pointer-events-none absolute -inset-x-8 -top-8 bottom-8 rounded-[32px] bg-emerald-500/10 blur-3xl" />
             <div className="relative rounded-[22px] border border-white/[0.1] bg-[#0A1015] p-2 shadow-[0_40px_120px_-40px_rgba(16,185,129,0.3)]">
               <FeatureIllustration
-                src="/images/analytics.png"
+                src="/images/hero-dashboard.svg"
                 alt="Nigrani24x7 dashboard preview with uptime charts, response times, monitor list and incident feed"
-                aspect="aspect-[1700/800]"
+                aspect="aspect-[1200/760]"
                 priority
                 className="border-0 shadow-none"
               />
@@ -269,14 +299,14 @@ export default function HomePage() {
             <SectionHeading
               eyebrow="Incident response"
               title="Alerts that actually reach your team"
-              description="Every incident is created transactionally and delivered through a durable outbox — so notifications are retried instead of lost when a provider hiccups."
+              description="Every incident triggers reliable, retried alert delivery — so notifications reach your team instead of getting lost."
               align="left"
             />
             <ul className="mt-8 space-y-3.5">
               {[
-                "Email alerts via Resend with instant recovery notices",
-                "HMAC-signed webhooks (X-Nigrani24x7-Signature)",
-                "Idempotent delivery queue with automatic retries",
+                "Email alerts with instant recovery notices",
+                "Verified notification deliveries for your workflows",
+                "Automatic retries on temporary delivery failures",
               ].map((point) => (
                 <li key={point} className="flex items-start gap-3 text-sm text-zinc-300">
                   <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400/10 text-emerald-400">
@@ -402,13 +432,6 @@ export default function HomePage() {
       </section>
 
       <CtaBanner />
-
-      {/* Small trust footer note */}
-      <div className="pb-10 text-center text-xs text-zinc-600">
-        <Zap className="mr-1 inline h-3.5 w-3.5 text-emerald-500" />
-        Powered by Cloudflare Workers · <Lock className="mx-1 inline h-3 w-3" />
-        AES-256-GCM encrypted credentials
-      </div>
     </>
   );
 }

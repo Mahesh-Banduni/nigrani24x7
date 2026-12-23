@@ -8,7 +8,7 @@ export default function AdminSystemPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">System & Logs</h1>
         <p className="text-sm text-muted-foreground">
-          Worker scheduler runs, notification outbox queue, and platform audit
+          Scheduled check runs, alert delivery queue, and platform activity
           logs.
         </p>
       </div>

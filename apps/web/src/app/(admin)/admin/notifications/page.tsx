@@ -140,11 +140,11 @@ export default function AdminNotificationsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">
-          Notifications & SMTP
+          Notifications &amp; Email Delivery
         </h1>
         <p className="text-sm text-muted-foreground">
-          Verify SMTP mail delivery, inspect global notification channels, and
-          retry failed outbox alerts.
+          Verify email delivery, inspect notification channels, and retry
+          failed alerts.
         </p>
       </div>
 
@@ -154,11 +154,10 @@ export default function AdminNotificationsPage() {
             <div>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Mail className="h-4 w-4 text-primary" />
-                SMTP Mail Server Configuration
+                Email Delivery Status
               </CardTitle>
               <CardDescription>
-                Configured via worker environment secrets (`SMTP_HOST`,
-                `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`).
+                Manage and test outgoing alert email delivery.
               </CardDescription>
             </div>
             <Badge variant={data?.smtp.configured ? "default" : "warning"}>
@@ -175,14 +174,13 @@ export default function AdminNotificationsPage() {
               </p>
             </div>
             <div className="rounded-md border p-3">
-              <p className="text-muted-foreground">Port / TLS</p>
+              <p className="text-muted-foreground">Port</p>
               <p className="mt-1 font-mono font-medium">
-                {data?.smtp.port ?? 587}{" "}
-                {data?.smtp.secure ? "(TLS)" : "(STARTTLS)"}
+                {data?.smtp.port ?? 587}
               </p>
             </div>
             <div className="rounded-md border p-3 sm:col-span-2">
-              <p className="text-muted-foreground">Sender (EMAIL_FROM)</p>
+              <p className="text-muted-foreground">Sender Address</p>
               <p className="mt-1 font-mono font-medium">
                 {data?.smtp.from ?? "alerts@nigrani24x7.com"}
               </p>
@@ -203,7 +201,7 @@ export default function AdminNotificationsPage() {
             />
             <Button type="submit" size="sm" disabled={sendingTest}>
               <Send className="mr-1.5 h-3.5 w-3.5" />
-              {sendingTest ? "Sending..." : "Send Test SMTP Email"}
+              {sendingTest ? "Sending..." : "Send Test Email"}
             </Button>
           </form>
 

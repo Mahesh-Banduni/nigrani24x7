@@ -36,7 +36,7 @@ const ADMIN_NAV_ITEMS = [
   { href: "/admin/monitors", label: "Monitors", icon: Radio },
   { href: "/admin/incidents", label: "Incidents", icon: AlertTriangle },
   { href: "/admin/billing", label: "Billing & Plans", icon: CreditCard },
-  { href: "/admin/notifications", label: "Notifications & SMTP", icon: Bell },
+  { href: "/admin/notifications", label: "Notifications & Email", icon: Bell },
   { href: "/admin/system", label: "System & Logs", icon: Server },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];

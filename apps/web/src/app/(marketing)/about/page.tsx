@@ -6,9 +6,12 @@ import { SectionHeading } from "@/components/marketing/section-heading";
 import { CtaBanner } from "@/components/marketing/cta-banner";
 
 export const metadata: Metadata = {
-  title: "About",
+  title: "About Nigrani24x7 — Reliable Monitoring Without Bloat",
   description:
-    "Why we built Nigrani24x7: dependable, approachable monitoring for teams who would rather ship than babysit dashboards.",
+    "Why we built Nigrani24x7: dependable website, API, and cron monitoring for engineering teams who would rather ship than babysit dashboards.",
+  alternates: {
+    canonical: "/about",
+  },
 };
 
 const VALUES = [
@@ -28,7 +31,7 @@ const VALUES = [
     icon: Lock,
     title: "Secure by default",
     description:
-      "Encrypted credentials, SSRF guards, and signed webhooks are built into the core, not bolted on as enterprise extras.",
+      "Protected credentials, safe check execution, and verified alerts are built into the product from day one — not bolted on as extras.",
   },
 ];
 
@@ -82,8 +85,9 @@ export default function AboutPage() {
           </div>
           <FeatureIllustration
             src="/images/status-uptime.svg"
-            alt="All systems operational uptime history visualization"
-            aspect="aspect-[1200/560]"
+            scene="workspace-overview"
+            alt="Interactive 3D unified workspace overview combining websites, APIs, cron heartbeats, and incidents"
+            aspect="aspect-[1200/660]"
           />
         </div>
       </section>

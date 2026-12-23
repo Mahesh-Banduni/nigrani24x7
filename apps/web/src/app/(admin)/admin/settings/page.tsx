@@ -192,12 +192,12 @@ export default function AdminSettingsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm">
             <ShieldCheck className="h-4 w-4 text-primary" />
-            Platform Environment & Security Diagnostics
+            Platform Status Diagnostics
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 text-xs sm:grid-cols-3">
           <div className="rounded-md border p-3">
-            <p className="text-muted-foreground">Database</p>
+            <p className="text-muted-foreground">Storage</p>
             <div className="mt-1">
               <Badge variant="default">
                 {data?.diagnostics.databaseConnected ? "Connected" : "Unknown"}
@@ -205,7 +205,7 @@ export default function AdminSettingsPage() {
             </div>
           </div>
           <div className="rounded-md border p-3">
-            <p className="text-muted-foreground">SMTP Mailer</p>
+            <p className="text-muted-foreground">Email Delivery</p>
             <div className="mt-1">
               <Badge
                 variant={
@@ -214,12 +214,12 @@ export default function AdminSettingsPage() {
               >
                 {data?.diagnostics.smtpConfigured
                   ? "Configured"
-                  : "Missing Credentials"}
+                  : "Not Configured"}
               </Badge>
             </div>
           </div>
           <div className="rounded-md border p-3">
-            <p className="text-muted-foreground">Encryption & Session Keys</p>
+            <p className="text-muted-foreground">Security Controls</p>
             <div className="mt-1 flex gap-1.5">
               <Badge
                 variant={
@@ -228,7 +228,7 @@ export default function AdminSettingsPage() {
                     : "destructive"
                 }
               >
-                ENCRYPTION_KEY
+                Data Protection
               </Badge>
               <Badge
                 variant={
@@ -237,7 +237,7 @@ export default function AdminSettingsPage() {
                     : "destructive"
                 }
               >
-                SESSION_SECRET
+                Session Safety
               </Badge>
             </div>
           </div>

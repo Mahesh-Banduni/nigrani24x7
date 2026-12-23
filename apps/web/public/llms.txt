@@ -1,0 +1,27 @@
+# Nigrani24x7
+
+> Know before your customers do. Multi-tenant SaaS monitoring for websites, REST APIs, and scheduled cron jobs.
+
+## Canonical URL
+- Website: https://nigrani24x7-web.maheshbanduni9997.workers.dev
+- Contact: hello@nigrani24x7.com
+
+## Core Pages
+- [Home](https://nigrani24x7-web.maheshbanduni9997.workers.dev/): Overview of website, API, and cron heartbeat monitoring.
+- [Features](https://nigrani24x7-web.maheshbanduni9997.workers.dev/features): HTTP/HTTPS availability checks, authenticated REST API checks, cron heartbeats, incident alerting, and public status pages.
+- [Pricing](https://nigrani24x7-web.maheshbanduni9997.workers.dev/pricing): Transparent monthly pricing in INR.
+- [About](https://nigrani24x7-web.maheshbanduni9997.workers.dev/about): Product principles and monitoring approach.
+- [Contact](https://nigrani24x7-web.maheshbanduni9997.workers.dev/contact): Sales, support, and custom status page domain inquiries.
+
+## Plans & Pricing (INR, billed monthly)
+- Free: ₹0/month — 5 monitors, 5-minute check interval, 7-day history, 1 team member.
+- Starter: ₹499/month — 25 monitors, 1-minute check interval, 30-day history, 1 team member.
+- Pro: ₹1,499/month — 100 monitors, 1-minute check interval, 90-day history, up to 5 team members, API response assertions, signed webhook alerts, public status pages, multi-project workspaces.
+- Business: ₹3,999/month — 500 monitors, 1-minute check interval, 365-day history, up to 15 team members, API response assertions, signed webhook alerts, public status pages, multi-project workspaces.
+
+## Key Capabilities
+- Website monitoring: HTTP/HTTPS availability, status code validation, latency tracking, two-consecutive-failure incident detection to reduce false alarms.
+- API monitoring: GET and POST checks with custom headers, JSON payloads, and encrypted Bearer tokens or API keys.
+- Cron heartbeat monitoring: Unique high-entropy heartbeat URLs with configurable interval and grace-period missed-job detection.
+- Alerting: Email incident and recovery notices plus signed webhooks with automatic retries.
+- Public status pages: Branded status pages hosted on custom domains (Pro and Business plans).

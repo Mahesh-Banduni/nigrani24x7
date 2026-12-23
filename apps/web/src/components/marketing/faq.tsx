@@ -1,9 +1,9 @@
 import { ChevronDown } from "lucide-react";
 
-const FAQS = [
+export const FAQS = [
   {
     q: "What can I monitor with Nigrani24x7?",
-    a: "Websites (HTTP/HTTPS availability, status codes, and latency), REST APIs (GET and POST with custom headers, JSON payloads, and encrypted credentials), and scheduled cron jobs through unique heartbeat URLs.",
+    a: "Websites (availability, status codes, and latency), APIs (with custom headers, payloads, and protected credentials), and scheduled cron jobs through unique heartbeat URLs.",
   },
   {
     q: "How do you avoid false downtime alerts?",
@@ -11,11 +11,11 @@ const FAQS = [
   },
   {
     q: "How fast will I know when something breaks?",
-    a: "Alerts are dispatched through a transactional, database-backed delivery outbox via email (Resend) and HMAC-signed webhooks (X-Nigrani24x7-Signature), with automatic retries on transient failures.",
+    a: "Alerts are delivered promptly via email and verified notifications, with automatic retries whenever a temporary delivery delay occurs.",
   },
   {
-    q: "Are my API credentials safe?",
-    a: "Yes. Bearer tokens and API keys are encrypted at rest with AES-256-GCM, and check execution includes SSRF protection that blocks private, loopback, link-local, and cloud metadata targets.",
+    q: "Are my credentials safe?",
+    a: "Yes. Your tokens and access keys are kept private and protected at all times, and check execution runs with strict safety guardrails.",
   },
   {
     q: "Can I share a public status page with my customers?",

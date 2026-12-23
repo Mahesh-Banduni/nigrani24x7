@@ -12,10 +12,17 @@ type PageParams = { params: Promise<{ domain: string }> };
 
 export async function generateMetadata({ params }: PageParams): Promise<Metadata> {
   const { domain } = await params;
-  const site = getPublicSite(decodeURIComponent(domain));
+  const decoded = decodeURIComponent(domain);
+  const site = getPublicSite(decoded);
   return {
     title: `${site.organization} Status`,
     description: `Live availability, uptime history, and incident updates for ${site.domain}.`,
+    alternates: {
+      canonical: `https://${site.domain}`,
+    },
+    robots: site.isDemo
+      ? { index: false, follow: true }
+      : { index: true, follow: true },
   };
 }
 

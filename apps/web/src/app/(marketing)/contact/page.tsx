@@ -4,9 +4,12 @@ import { ContactForm } from "@/components/marketing/contact-form";
 import { FeatureIllustration } from "@/components/marketing/feature-illustration";
 
 export const metadata: Metadata = {
-  title: "Contact",
+  title: "Contact — Sales, Support & Custom Status Pages",
   description:
-    "Questions about monitoring, plans, or custom status page domains? Get in touch with the Nigrani24x7 team.",
+    "Questions about website, API, or cron monitoring, INR plans, or custom status page domains? Get in touch with the Nigrani24x7 team.",
+  alternates: {
+    canonical: "/contact",
+  },
 };
 
 const CHANNELS = [
@@ -87,7 +90,8 @@ export default function ContactPage() {
           })}
           <FeatureIllustration
             src="/images/global-network.svg"
-            alt="Global monitoring network illustration"
+            scene="support-regions"
+            alt="Interactive 3D engineering support desk and global coverage status panel"
             aspect="aspect-[1200/720]"
             className="mt-6"
           />

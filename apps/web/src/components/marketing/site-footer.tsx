@@ -8,7 +8,6 @@ const COLUMNS = [
     links: [
       { label: "Features", href: "/features" },
       { label: "Pricing", href: "/pricing" },
-      { label: "Dashboard", href: "/dashboard" },
       { label: "Public status pages", href: "/features#status-pages" },
     ],
   },
@@ -77,7 +76,7 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/[0.07] pt-6 text-xs text-zinc-600 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Nigrani24x7. All rights reserved.</p>
-          <p>Monitoring built on Cloudflare Workers, Neon &amp; Drizzle.</p>
+          <p>Always-on monitoring for websites, APIs &amp; scheduled jobs.</p>
         </div>
       </div>
     </footer>

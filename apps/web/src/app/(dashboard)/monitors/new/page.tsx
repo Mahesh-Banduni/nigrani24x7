@@ -237,7 +237,7 @@ export default function NewMonitorPage() {
                     </select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Authentication (Encrypted)</Label>
+                    <Label>Authentication</Label>
                     <select
                       value={authType}
                       onChange={(e) =>
