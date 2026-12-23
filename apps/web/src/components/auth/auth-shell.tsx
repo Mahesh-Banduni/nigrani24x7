@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { ArrowLeft, Check, ShieldCheck } from "lucide-react";
 import { Brand } from "@/components/marketing/brand";
-import { ThreeSceneCanvas } from "@/components/marketing/three/three-canvas";
+import {
+  SectionCard,
+  type SectionCardVariant,
+} from "@/components/marketing/section-cards";
 import type { MonitoringSceneId } from "@/components/marketing/three/scenes";
 
 export function AuthShell({
@@ -64,16 +67,8 @@ export function AuthShell({
               {panelDescription}
             </p>
 
-            <div className="image-frame mt-8 aspect-[1280/920] w-full">
-              <ThreeSceneCanvas
-                sceneId={sceneId}
-                ariaLabel={sceneAlt}
-                className="absolute inset-0"
-              />
-              <div className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-[#07090C]/75 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-emerald-300 backdrop-blur-md">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                Live
-              </div>
+            <div className="image-frame mt-8 w-full" aria-label={sceneAlt}>
+              <SectionCard variant={sceneId as SectionCardVariant} />
               <div className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/[0.05]" />
             </div>
 

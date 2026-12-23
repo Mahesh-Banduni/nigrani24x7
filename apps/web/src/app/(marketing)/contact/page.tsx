@@ -91,7 +91,7 @@ export default function ContactPage() {
           <FeatureIllustration
             src="/images/global-network.svg"
             scene="support-regions"
-            alt="Interactive 3D engineering support desk and global coverage status panel"
+            alt="Engineering support desk availability and global platform uptime status"
             aspect="aspect-[1200/720]"
             className="mt-6"
           />

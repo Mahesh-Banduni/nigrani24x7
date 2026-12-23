@@ -86,7 +86,7 @@ export default function AboutPage() {
           <FeatureIllustration
             src="/images/status-uptime.svg"
             scene="workspace-overview"
-            alt="Interactive 3D unified workspace overview combining websites, APIs, cron heartbeats, and incidents"
+            alt="Unified workspace overview combining websites, APIs, cron heartbeats, and incidents"
             aspect="aspect-[1200/660]"
           />
         </div>

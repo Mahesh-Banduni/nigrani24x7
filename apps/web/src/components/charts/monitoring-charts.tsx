@@ -388,27 +388,34 @@ export function LatencyHistogramChart({
 export function StatusCodeDistributionChart({
   data,
   height = "h-56",
+  layout = "row",
 }: {
   data: StatusCodeBucket[];
   height?: string;
+  layout?: "row" | "column";
 }) {
   if (data.length === 0) {
     return <EmptyChart message="No response codes recorded yet." height={height} />;
   }
 
   const total = data.reduce((sum, d) => sum + d.count, 0);
+  const isColumn = layout === "column";
 
   return (
-    <div className={`flex ${height} flex-col items-center justify-center gap-4 sm:flex-row`}>
-      <div className="h-44 w-44 shrink-0">
+    <div
+      className={`flex items-center justify-center gap-4 ${
+        isColumn ? "flex-col" : `${height} flex-col sm:flex-row`
+      }`}
+    >
+      <div className={isColumn ? "h-36 w-36 shrink-0" : "h-44 w-44 shrink-0"}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={data}
               dataKey="count"
               nameKey="label"
-              innerRadius={48}
-              outerRadius={72}
+              innerRadius={isColumn ? 40 : 48}
+              outerRadius={isColumn ? 60 : 72}
               paddingAngle={2}
               stroke="#09090b"
               strokeWidth={2}
@@ -424,20 +431,24 @@ export function StatusCodeDistributionChart({
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <div className="w-full max-w-[200px] space-y-2 text-xs">
+      <div
+        className={`w-full space-y-1.5 text-xs ${
+          isColumn ? "" : "max-w-[200px]"
+        }`}
+      >
         {data.map((item) => {
           const pct = total > 0 ? ((item.count / total) * 100).toFixed(1) : "0";
           return (
             <div key={item.category} className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 text-muted-foreground">
+              <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
                 <span
-                  className="h-2.5 w-2.5 rounded-full"
+                  className="h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: STATUS_COLORS[item.category] ?? "#71717a" }}
                 />
-                {item.label}
+                <span className="truncate">{item.label}</span>
               </span>
-              <span className="font-mono font-medium text-foreground">
-                {item.count} ({pct}%)
+              <span className="shrink-0 font-mono font-medium tabular-nums text-foreground">
+                {item.count.toLocaleString()} ({pct}%)
               </span>
             </div>
           );
@@ -471,8 +482,8 @@ export function HealthDistributionDonut({
   }
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="relative h-44 w-44">
+    <div className="flex w-full flex-col items-center gap-4">
+      <div className="relative h-40 w-40 shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -527,10 +538,12 @@ export function MonitorTypeDonut({
   website,
   api,
   cron,
+  layout = "row",
 }: {
   website: number;
   api: number;
   cron: number;
+  layout?: "row" | "column";
 }) {
   const total = website + api + cron;
   const segments = [
@@ -543,9 +556,11 @@ export function MonitorTypeDonut({
     return <EmptyChart message="No monitors configured yet." height="h-48" />;
   }
 
+  const isColumn = layout === "column";
+
   return (
-    <div className="flex items-center gap-4">
-      <div className="relative h-36 w-36 shrink-0">
+    <div className={`flex w-full items-center gap-4 ${isColumn ? "flex-col" : ""}`}>
+      <div className={`relative shrink-0 ${isColumn ? "h-40 w-40" : "h-36 w-36"}`}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -571,7 +586,7 @@ export function MonitorTypeDonut({
         </div>
       </div>
 
-      <div className="flex-1 space-y-2 text-xs">
+      <div className={`space-y-2 text-xs ${isColumn ? "w-full" : "flex-1"}`}>
         {[
           { key: "website", label: "Website", value: website },
           { key: "api", label: "API", value: api },

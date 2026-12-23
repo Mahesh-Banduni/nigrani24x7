@@ -97,7 +97,7 @@ export default function FeaturesPage() {
           <FeatureIllustration
             src="/images/global-network.svg"
             scene="api-checks"
-            alt="Interactive 3D request inspector showing protected headers and status code distribution"
+            alt="Request inspector showing status code distribution and latency histogram"
             aspect="aspect-[1200/720]"
           />
         </div>
@@ -124,7 +124,7 @@ export default function FeaturesPage() {
           <FeatureIllustration
             src="/images/incident-alerts.svg"
             scene="alert-outbox"
-            alt="Interactive 3D alert delivery log showing email and notification retries"
+            alt="Alert delivery log showing email and webhook notifications with retry status"
             aspect="aspect-[1200/720]"
           />
           <div>
@@ -176,7 +176,7 @@ export default function FeaturesPage() {
           <FeatureIllustration
             src="/images/heartbeat-timeline.svg"
             scene="cron-scheduler"
-            alt="Interactive 3D scheduled job heartbeat matrix showing on-time and grace-period jobs"
+            alt="Scheduled job heartbeat timeline showing on-time and grace-period jobs"
             aspect="aspect-[1200/720]"
           />
         </div>

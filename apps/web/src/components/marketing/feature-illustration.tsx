@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ThreeSceneCanvas } from "./three/three-canvas";
 import type { MonitoringSceneId } from "./three/scenes";
+import { SectionCard, type SectionCardVariant } from "./section-cards";
 
 const SVG_TO_SCENE_MAP: Record<string, MonitoringSceneId> = {
   "/images/global-network.svg": "global-network",
@@ -10,6 +11,8 @@ const SVG_TO_SCENE_MAP: Record<string, MonitoringSceneId> = {
   "/images/about-observability.svg": "about-observability",
   "/images/status-uptime.svg": "status-uptime",
 };
+
+const THREE_SCENES = new Set<MonitoringSceneId>(["global-network"]);
 
 export function FeatureIllustration({
   src,
@@ -27,10 +30,14 @@ export function FeatureIllustration({
   className?: string;
 }) {
   const resolvedScene = scene ?? SVG_TO_SCENE_MAP[src];
+  const useThree = resolvedScene ? THREE_SCENES.has(resolvedScene) : false;
+  const useCard = Boolean(resolvedScene && !useThree);
 
   return (
-    <div className={`image-frame ${aspect} ${className}`}>
-      {resolvedScene ? (
+    <div
+      className={`image-frame ${useCard ? "" : aspect} ${className}`}
+    >
+      {resolvedScene && useThree ? (
         <>
           <ThreeSceneCanvas
             sceneId={resolvedScene}
@@ -42,8 +49,11 @@ export function FeatureIllustration({
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
             Live
           </div>
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07090C]/35 via-transparent to-white/[0.02]" />
         </>
+      ) : resolvedScene ? (
+        <div role="img" aria-label={alt}>
+          <SectionCard variant={resolvedScene as SectionCardVariant} />
+        </div>
       ) : (
         <Image
           src={src}

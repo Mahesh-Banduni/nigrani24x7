@@ -1,5 +1,34 @@
 import * as THREE from "three";
 
+function createUiCanvas(
+  w: number,
+  h: number,
+  targetWidthPx?: number
+): {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+} {
+  // Never downscale below 1x; scale up on large/HiDPI displays to match physical width
+  const desiredWidth = targetWidthPx ?? w * 2;
+  const rawScale = desiredWidth / w;
+  const scale = Math.min(3, Math.max(1, Math.ceil(rawScale * 2) / 2));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(scale, scale);
+  return { canvas, ctx };
+}
+
+function createUiCanvasTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  return tex;
+}
+
 /**
  * High-res matte slate-graphite world map for the enterprise network globe.
  * Understated, crisp cartographic look (no neon sci-fi glow).
@@ -154,21 +183,21 @@ export function createEarthTextures(): {
 /**
  * Crisp dark-mode enterprise notification card texture matching Nigrani24x7's real Alert UI.
  */
-export function createAlertCardTexture(opts: {
-  badge: string;
-  badgeColor: string;
-  title: string;
-  subtitle: string;
-  meta: string;
-  payload: string;
-  time: string;
-}): THREE.CanvasTexture {
+export function createAlertCardTexture(
+  opts: {
+    badge: string;
+    badgeColor: string;
+    title: string;
+    subtitle: string;
+    meta: string;
+    payload: string;
+    time: string;
+  },
+  targetWidthPx?: number
+): THREE.CanvasTexture {
   const w = 768;
   const h = 420;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#09090b";
   ctx.fillRect(0, 0, w, h);
@@ -238,22 +267,16 @@ export function createAlertCardTexture(opts: {
   ctx.fillStyle = "#71717a";
   ctx.fillText(opts.meta, 36, 388);
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }
 
 /**
  * Retina 2048x1280 faithful replica of the actual Nigrani24x7 User & Admin Dashboard.
  */
-export function createDashboardScreenTexture(): THREE.CanvasTexture {
+export function createDashboardScreenTexture(targetWidthPx?: number): THREE.CanvasTexture {
   const w = 1536;
   const h = 960;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#09090b";
   ctx.fillRect(0, 0, w, h);
@@ -522,22 +545,16 @@ export function createDashboardScreenTexture(): THREE.CanvasTexture {
     ctx.fillText(ago!, 1404, ry - 1);
   });
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }
 
 /**
  * Crisp Public Status Page OLED texture matching sites/[domain]/page.tsx.
  */
-export function createStatusHeaderTexture(): THREE.CanvasTexture {
+export function createStatusHeaderTexture(targetWidthPx?: number): THREE.CanvasTexture {
   const w = 1536;
   const h = 640;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#09090b";
   ctx.fillRect(0, 0, w, h);
@@ -604,28 +621,25 @@ export function createStatusHeaderTexture(): THREE.CanvasTexture {
     ctx.textAlign = "left";
   });
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }
 
 /**
  * Generates crisp minimalist OLED layer plates for the About Architecture stack.
  */
-export function createLayerPlateTexture(opts: {
-  layer: string;
-  title: string;
-  subtitle: string;
-  accent: string;
-  metrics: string;
-}): THREE.CanvasTexture {
+export function createLayerPlateTexture(
+  opts: {
+    layer: string;
+    title: string;
+    subtitle: string;
+    accent: string;
+    metrics: string;
+  },
+  targetWidthPx?: number
+): THREE.CanvasTexture {
   const w = 1024;
   const h = 1024;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#0b0d10";
   ctx.fillRect(0, 0, w, h);
@@ -679,22 +693,16 @@ export function createLayerPlateTexture(opts: {
   ctx.fillStyle = "#d4d4d8";
   ctx.fillText(opts.metrics, 114, h - 118);
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }
 
 /**
  * Generates the dark telemetry background plate for the Cron Heartbeat oscilloscope monitor.
  */
-export function createHeartbeatBackdropTexture(): THREE.CanvasTexture {
+export function createHeartbeatBackdropTexture(targetWidthPx?: number): THREE.CanvasTexture {
   const w = 1536;
   const h = 640;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#09090b";
   ctx.fillRect(0, 0, w, h);
@@ -740,10 +748,7 @@ export function createHeartbeatBackdropTexture(): THREE.CanvasTexture {
   ctx.fillText("Now · Live", w - 56, 592);
   ctx.textAlign = "left";
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }
 
 function roundRect(
@@ -770,413 +775,386 @@ function roundRect(
 /**
  * Texture for Features -> Website & API checks (HTTP/HTTPS & encrypted Bearer auth inspector).
  */
-export function createApiInspectorTexture(): THREE.CanvasTexture {
+export function createApiInspectorTexture(targetWidthPx?: number): THREE.CanvasTexture {
   const w = 1536;
   const h = 920;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#09090b";
   ctx.fillRect(0, 0, w, h);
 
-  // Top request bar
+  // Top request bar (bold, high-contrast for ~550px desktop cards)
   ctx.fillStyle = "#0e1014";
-  roundRect(ctx, 56, 48, w - 112, 74, 12);
+  roundRect(ctx, 48, 44, w - 96, 96, 16);
   ctx.fill();
-  ctx.strokeStyle = "#27272a";
+  ctx.strokeStyle = "#2f333a";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(56,189,248,0.16)";
+  roundRect(ctx, 72, 64, 128, 56, 12);
+  ctx.fill();
+  ctx.font = "700 28px ui-monospace, SFMono-Regular, monospace";
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillText("POST", 102, 102);
+
+  ctx.font = "600 32px ui-monospace, SFMono-Regular, monospace";
+  ctx.fillStyle = "#fafafa";
+  ctx.fillText("api.acme.dev/v1/health", 228, 103);
+
+  ctx.fillStyle = "rgba(16,185,129,0.16)";
+  roundRect(ctx, w - 332, 64, 260, 56, 28);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(16,185,129,0.4)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.font = "700 26px ui-monospace, SFMono-Regular, monospace";
+  ctx.fillStyle = "#34d399";
+  ctx.fillText("200 OK · 84ms", w - 302, 101);
+
+  // Left card: Encrypted headers & SSRF guard (fewer, bolder rows)
+  ctx.fillStyle = "#0c0e11";
+  roundRect(ctx, 48, 168, 708, 404, 16);
+  ctx.fill();
+  ctx.strokeStyle = "#2f333a";
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = "rgba(56,189,248,0.14)";
-  roundRect(ctx, 76, 65, 96, 40, 8);
-  ctx.fill();
+  ctx.font = "700 32px ui-sans-serif, system-ui, sans-serif";
+  ctx.fillStyle = "#fafafa";
+  ctx.fillText("Request Headers", 82, 232);
   ctx.font = "700 20px ui-monospace, SFMono-Regular, monospace";
-  ctx.fillStyle = "#38bdf8";
-  ctx.fillText("POST", 100, 92);
-
-  ctx.font = "500 24px ui-monospace, SFMono-Regular, monospace";
-  ctx.fillStyle = "#fafafa";
-  ctx.fillText("https://api.acme.dev/v1/health/checkout", 198, 93);
-
-  ctx.fillStyle = "rgba(16,185,129,0.14)";
-  roundRect(ctx, w - 280, 65, 200, 40, 20);
-  ctx.fill();
-  ctx.font = "600 18px ui-monospace, SFMono-Regular, monospace";
-  ctx.fillStyle = "#34d399";
-  ctx.fillText("200 OK · 84ms", w - 252, 92);
-
-  // Left card: Encrypted headers & SSRF guard
-  ctx.fillStyle = "#0c0e11";
-  roundRect(ctx, 56, 152, 700, 420, 12);
-  ctx.fill();
-  ctx.strokeStyle = "#27272a";
-  ctx.stroke();
-
-  ctx.font = "600 22px ui-sans-serif, system-ui, sans-serif";
-  ctx.fillStyle = "#fafafa";
-  ctx.fillText("Request Headers", 88, 202);
-  ctx.font = "500 15px ui-monospace, SFMono-Regular, monospace";
-  ctx.fillStyle = "#d97706";
-  ctx.fillText("PROTECTED CREDENTIALS", 470, 201);
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillText("ENCRYPTED", 588, 228);
 
   const lines = [
-    ["Authorization:", "Bearer •••••••••••••••• (hidden)"],
-    ["Content-Type:", "application/json"],
-    ["X-Check-Id:", "chk_01J8NIGRANI992"],
-    ["Safety-Check:", "PASSED · isolated execution"],
-    ["Redirects:", "max 5 · verified"],
-  ];
-  lines.forEach(([k, v], i) => {
-    const y = 266 + i * 58;
-    ctx.strokeStyle = "#191c21";
-    ctx.beginPath();
-    ctx.moveTo(88, y + 18);
-    ctx.lineTo(724, y + 18);
-    ctx.stroke();
-    ctx.font = "500 18px ui-monospace, SFMono-Regular, monospace";
-    ctx.fillStyle = "#71717a";
-    ctx.fillText(k!, 88, y);
-    ctx.fillStyle = i === 3 ? "#34d399" : "#d4d4d8";
-    ctx.fillText(v!, 284, y);
+    ["Auth", "Bearer ••••••", false],
+    ["Safety", "PASSED · OK", true],
+    ["Redirects", "Max 5 · Verified", false],
+  ] as const;
+  lines.forEach(([k, v, ok], i) => {
+    const y = 324 + i * 96;
+    if (i < lines.length - 1) {
+      ctx.strokeStyle = "#1f2329";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(82, y + 32);
+      ctx.lineTo(722, y + 32);
+      ctx.stroke();
+    }
+    ctx.font = "600 28px ui-monospace, SFMono-Regular, monospace";
+    ctx.fillStyle = "#9ca3af";
+    ctx.fillText(k, 82, y);
+    ctx.font = "600 28px ui-monospace, SFMono-Regular, monospace";
+    ctx.fillStyle = ok ? "#34d399" : "#f4f4f5";
+    ctx.fillText(v, 286, y);
   });
 
   // Right card: Status code distribution frame (3D bars sit here)
   ctx.fillStyle = "#0c0e11";
-  roundRect(ctx, 788, 152, 692, 420, 12);
+  roundRect(ctx, 788, 168, 700, 404, 16);
   ctx.fill();
-  ctx.strokeStyle = "#27272a";
+  ctx.strokeStyle = "#2f333a";
+  ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.font = "600 22px ui-sans-serif, system-ui, sans-serif";
+  ctx.font = "700 32px ui-sans-serif, system-ui, sans-serif";
   ctx.fillStyle = "#fafafa";
-  ctx.fillText("HTTP Status Distribution (24h)", 820, 202);
-  ctx.font = "400 16px ui-sans-serif, system-ui, sans-serif";
-  ctx.fillStyle = "#71717a";
-  ctx.fillText("Validated status codes across active endpoints", 820, 232);
+  ctx.fillText("HTTP Status (24h)", 824, 232);
+  ctx.font = "500 24px ui-sans-serif, system-ui, sans-serif";
+  ctx.fillStyle = "#9ca3af";
+  ctx.fillText("2xx  ·  3xx  ·  4xx  ·  5xx", 824, 272);
 
-  // Bottom bar: Timing breakdown
+  // Bottom bar: Timing breakdown (3 spacious bold rows)
   ctx.fillStyle = "#0c0e11";
-  roundRect(ctx, 56, 604, w - 112, 260, 12);
+  roundRect(ctx, 48, 600, w - 96, 276, 16);
   ctx.fill();
-  ctx.strokeStyle = "#27272a";
+  ctx.strokeStyle = "#2f333a";
+  ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.font = "600 22px ui-sans-serif, system-ui, sans-serif";
+  ctx.font = "700 32px ui-sans-serif, system-ui, sans-serif";
   ctx.fillStyle = "#fafafa";
-  ctx.fillText("Response Timing Breakdown", 88, 654);
+  ctx.fillText("Response Timing", 82, 662);
 
   const phases = [
-    ["DNS Lookup", "12 ms", 0.14, "#38bdf8"],
-    ["TCP Connect", "18 ms", 0.21, "#38bdf8"],
-    ["TLS Handshake", "24 ms", 0.28, "#a855f7"],
-    ["TTFB / Processing", "30 ms", 0.37, "#10b981"],
+    ["DNS / TCP", "30 ms", 0.24, 0, "#38bdf8"],
+    ["TLS", "24 ms", 0.22, 0.24, "#a855f7"],
+    ["TTFB", "30 ms", 0.34, 0.46, "#10b981"],
   ] as const;
 
-  phases.forEach(([label, ms, frac, color], i) => {
-    const py = 708 + i * 38;
-    ctx.font = "400 17px ui-sans-serif, system-ui, sans-serif";
-    ctx.fillStyle = "#a1a1aa";
-    ctx.fillText(label, 88, py);
-    ctx.font = "500 17px ui-monospace, SFMono-Regular, monospace";
+  phases.forEach(([label, ms, frac, offset, color], i) => {
+    const py = 728 + i * 56;
+    ctx.font = "600 26px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillStyle = "#d4d4d8";
+    ctx.fillText(label, 82, py);
+    ctx.font = "700 26px ui-monospace, SFMono-Regular, monospace";
     ctx.fillStyle = "#fafafa";
     ctx.fillText(ms, 286, py);
 
-    const bx = 376;
-    const bw = 1060;
-    ctx.fillStyle = "#16191f";
-    roundRect(ctx, bx, py - 14, bw, 16, 4);
+    const bx = 420;
+    const bw = 1020;
+    ctx.fillStyle = "#181b22";
+    roundRect(ctx, bx, py - 22, bw, 28, 8);
     ctx.fill();
     ctx.fillStyle = color;
-    roundRect(ctx, bx + i * 90, py - 14, bw * frac, 16, 4);
+    roundRect(ctx, bx + bw * offset, py - 22, bw * frac, 28, 8);
     ctx.fill();
   });
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }
 
 /**
  * Texture for Features -> Incident & alert outbox (transactional queue ledger).
  */
-export function createOutboxQueueTexture(): THREE.CanvasTexture {
+export function createOutboxQueueTexture(targetWidthPx?: number): THREE.CanvasTexture {
   const w = 1536;
   const h = 920;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#09090b";
   ctx.fillRect(0, 0, w, h);
 
-  ctx.font = "700 32px ui-sans-serif, system-ui, sans-serif";
+  ctx.font = "700 44px ui-sans-serif, system-ui, sans-serif";
   ctx.fillStyle = "#fafafa";
-  ctx.fillText("Alert Delivery Log", 60, 74);
-  ctx.font = "400 19px ui-sans-serif, system-ui, sans-serif";
-  ctx.fillStyle = "#71717a";
-  ctx.fillText("Reliable incident notifications with automatic retry delivery.", 60, 108);
+  ctx.fillText("Alert Delivery Log", 56, 86);
+  ctx.font = "500 24px ui-sans-serif, system-ui, sans-serif";
+  ctx.fillStyle = "#9ca3af";
+  ctx.fillText("Automatic retry delivery · zero lost alerts", 56, 128);
 
   // Header status badge
-  ctx.fillStyle = "rgba(16,185,129,0.1)";
-  roundRect(ctx, w - 300, 46, 240, 42, 21);
+  ctx.fillStyle = "rgba(16,185,129,0.14)";
+  roundRect(ctx, w - 310, 52, 254, 56, 28);
   ctx.fill();
-  ctx.strokeStyle = "rgba(16,185,129,0.35)";
+  ctx.strokeStyle = "rgba(16,185,129,0.4)";
+  ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.font = "600 16px ui-monospace, SFMono-Regular, monospace";
+  ctx.font = "700 24px ui-monospace, SFMono-Regular, monospace";
   ctx.fillStyle = "#34d399";
-  ctx.fillText("QUEUE HEALTHY · 0 LOST", w - 278, 72);
+  ctx.fillText("QUEUE · 0 LOST", w - 282, 88);
 
-  // Table header
+  // Table card (4 bold, spacious rows)
   ctx.fillStyle = "#0c0e11";
-  roundRect(ctx, 60, 152, w - 120, 704, 14);
+  roundRect(ctx, 56, 168, w - 112, 700, 16);
   ctx.fill();
-  ctx.strokeStyle = "#27272a";
+  ctx.strokeStyle = "#2f333a";
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  const cols = [96, 360, 680, 990, 1270];
-  ctx.font = "600 15px ui-monospace, SFMono-Regular, monospace";
-  ctx.fillStyle = "#71717a";
-  ["DELIVERY ID", "CHANNEL", "EVENT", "ATTEMPTS", "STATUS"].forEach((hText, i) => {
-    ctx.fillText(hText, cols[i]!, 202);
+  const cols = [96, 470, 900, 1185];
+  ctx.font = "700 22px ui-monospace, SFMono-Regular, monospace";
+  ctx.fillStyle = "#9ca3af";
+  ["CHANNEL", "EVENT", "TRIES", "STATUS"].forEach((hText, i) => {
+    ctx.fillText(hText, cols[i]!, 232);
   });
 
   const rows = [
-    ["obx_9f2a18c4", "Email Alert", "incident.opened", "1 / 5", "DELIVERED", "#10b981"],
-    ["obx_9f2a18c5", "Notification", "incident.opened", "1 / 5", "200 OK", "#38bdf8"],
-    ["obx_9f2a18c6", "Notification", "incident.opened", "2 / 5 (retry)", "200 OK", "#d97706"],
-    ["obx_9f2a1901", "Email Alert", "incident.resolved", "1 / 5", "DELIVERED", "#10b981"],
-    ["obx_9f2a1902", "Notification", "incident.resolved", "1 / 5", "200 OK", "#38bdf8"],
-    ["obx_9f2a198a", "Email Alert", "cron.missed", "1 / 5", "DELIVERED", "#10b981"],
-    ["obx_9f2a19b2", "Notification", "cron.recovered", "1 / 5", "200 OK", "#10b981"],
+    ["Email Alert", "incident.opened", "1 / 5", "DELIVERED", "#10b981"],
+    ["Webhook", "incident.opened", "2 / 5", "RETRY OK", "#f59e0b"],
+    ["Email Alert", "incident.resolved", "1 / 5", "DELIVERED", "#10b981"],
+    ["Webhook", "cron.recovered", "1 / 5", "200 OK", "#38bdf8"],
   ] as const;
 
-  rows.forEach(([id, ch, ev, att, st, col], idx) => {
-    const ry = 278 + idx * 80;
-    ctx.strokeStyle = "#191c21";
-    ctx.lineWidth = 1.5;
+  rows.forEach(([ch, ev, att, st, col], idx) => {
+    const ry = 352 + idx * 144;
+    ctx.strokeStyle = "#1f2329";
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(84, ry - 40);
-    ctx.lineTo(w - 84, ry - 40);
+    ctx.moveTo(88, ry - 70);
+    ctx.lineTo(w - 88, ry - 70);
     ctx.stroke();
 
-    ctx.font = "500 19px ui-monospace, SFMono-Regular, monospace";
-    ctx.fillStyle = "#a1a1aa";
-    ctx.fillText(id, cols[0]!, ry);
-
-    ctx.font = "500 20px ui-sans-serif, system-ui, sans-serif";
+    ctx.font = "700 32px ui-sans-serif, system-ui, sans-serif";
     ctx.fillStyle = "#fafafa";
-    ctx.fillText(ch, cols[1]!, ry);
+    ctx.fillText(ch, cols[0]!, ry);
 
-    ctx.font = "400 19px ui-monospace, SFMono-Regular, monospace";
+    ctx.font = "600 28px ui-monospace, SFMono-Regular, monospace";
     ctx.fillStyle = "#d4d4d8";
-    ctx.fillText(ev, cols[2]!, ry);
+    ctx.fillText(ev, cols[1]!, ry);
 
-    ctx.fillStyle = "#71717a";
-    ctx.fillText(att, cols[3]!, ry);
+    ctx.font = "600 28px ui-monospace, SFMono-Regular, monospace";
+    ctx.fillStyle = "#9ca3af";
+    ctx.fillText(att, cols[2]!, ry);
 
-    ctx.fillStyle = `${col}20`;
-    roundRect(ctx, cols[4]! - 12, ry - 26, 152, 36, 8);
+    ctx.fillStyle = `${col}22`;
+    roundRect(ctx, cols[3]! - 24, ry - 38, 250, 56, 12);
     ctx.fill();
-    ctx.strokeStyle = `${col}55`;
+    ctx.strokeStyle = `${col}66`;
+    ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.font = "600 15px ui-monospace, SFMono-Regular, monospace";
+    ctx.font = "700 24px ui-monospace, SFMono-Regular, monospace";
     ctx.fillStyle = col;
-    ctx.fillText(st, cols[4]! + 12, ry - 2);
+    ctx.fillText(st, cols[3]! + 12, ry - 1);
   });
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }
 
 /**
  * Texture for Features -> Cron heartbeat monitoring (multi-job scheduler matrix).
  */
-export function createCronSchedulerTexture(): THREE.CanvasTexture {
+export function createCronSchedulerTexture(targetWidthPx?: number): THREE.CanvasTexture {
   const w = 1536;
   const h = 920;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#09090b";
   ctx.fillRect(0, 0, w, h);
 
-  ctx.font = "700 32px ui-sans-serif, system-ui, sans-serif";
+  ctx.font = "700 44px ui-sans-serif, system-ui, sans-serif";
   ctx.fillStyle = "#fafafa";
-  ctx.fillText("Scheduled Job Heartbeats", 60, 74);
-  ctx.font = "400 19px ui-sans-serif, system-ui, sans-serif";
-  ctx.fillStyle = "#71717a";
-  ctx.fillText("High-entropy token URLs · automatic grace-period detection", 60, 108);
+  ctx.fillText("Scheduled Job Heartbeats", 56, 82);
 
-  // Command snippet bar
+  // Command snippet bar (large bold monospace)
   ctx.fillStyle = "#0e1014";
-  roundRect(ctx, 60, 138, w - 120, 62, 10);
+  roundRect(ctx, 56, 114, w - 112, 78, 12);
   ctx.fill();
-  ctx.strokeStyle = "#27272a";
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#2f333a";
+  ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.font = "500 20px ui-monospace, SFMono-Regular, monospace";
+  ctx.font = "600 28px ui-monospace, SFMono-Regular, monospace";
   ctx.fillStyle = "#34d399";
-  ctx.fillText("$  curl -fsS https://nigrani24x7.com/heartbeat/hb_live_9e4f...c81a", 92, 176);
+  ctx.fillText("$ curl -fsS nigrani24x7.com/hb/9e4f...c81a", 92, 163);
 
   const jobs = [
-    ["billing-nightly-sync", "Every 24h · grace 15m", "Last ping 4m ago", "ON TIME", "#10b981"],
-    ["daily-data-backup", "Every 6h · grace 10m", "Last ping 22m ago", "ON TIME", "#10b981"],
-    ["invoice-pdf-job", "Every 5m · grace 2m", "Last ping 41s ago", "ON TIME", "#10b981"],
-    ["partner-alert-sync", "Every 1m · grace 30s", "Last ping 78s ago", "GRACE", "#d97706"],
+    ["billing-nightly-sync", "Every 24h · 4m ago", "ON TIME", "#10b981"],
+    ["daily-data-backup", "Every 6h · 22m ago", "ON TIME", "#10b981"],
+    ["invoice-pdf-job", "Every 5m · 41s ago", "ON TIME", "#10b981"],
+    ["partner-alert-sync", "Every 1m · 78s ago", "GRACE", "#f59e0b"],
   ] as const;
 
-  jobs.forEach(([name, sched, last, badge, col], i) => {
-    const jy = 240 + i * 158;
+  jobs.forEach(([name, sched, badge, col], i) => {
+    const jy = 228 + i * 160;
     ctx.fillStyle = "#0c0e11";
-    roundRect(ctx, 60, jy, w - 120, 132, 12);
+    roundRect(ctx, 56, jy, w - 112, 136, 14);
     ctx.fill();
-    ctx.strokeStyle = "#27272a";
+    ctx.strokeStyle = "#2f333a";
+    ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.font = "600 24px ui-monospace, SFMono-Regular, monospace";
+    ctx.font = "700 34px ui-monospace, SFMono-Regular, monospace";
     ctx.fillStyle = "#fafafa";
-    ctx.fillText(name, 96, jy + 52);
+    ctx.fillText(name, 92, jy + 58);
 
-    ctx.font = "400 18px ui-sans-serif, system-ui, sans-serif";
-    ctx.fillStyle = "#71717a";
-    ctx.fillText(`${sched}   ·   ${last}`, 96, jy + 92);
+    ctx.font = "500 26px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillStyle = "#9ca3af";
+    ctx.fillText(sched, 92, jy + 102);
 
-    ctx.fillStyle = `${col}1d`;
-    roundRect(ctx, w - 250, jy + 42, 152, 40, 20);
+    ctx.fillStyle = `${col}22`;
+    roundRect(ctx, w - 274, jy + 40, 192, 54, 27);
     ctx.fill();
-    ctx.strokeStyle = `${col}55`;
+    ctx.strokeStyle = `${col}66`;
+    ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.font = "600 16px ui-monospace, SFMono-Regular, monospace";
+    ctx.font = "700 24px ui-monospace, SFMono-Regular, monospace";
     ctx.fillStyle = col;
-    ctx.fillText(badge, w - 216, jy + 68);
+    ctx.fillText(badge, w - 232, jy + 75);
   });
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }
 
 /**
  * Texture for About -> Our approach (unified calm workspace screen).
  */
-export function createWorkspaceOverviewTexture(): THREE.CanvasTexture {
+export function createWorkspaceOverviewTexture(targetWidthPx?: number): THREE.CanvasTexture {
   const w = 1536;
   const h = 840;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#09090b";
   ctx.fillRect(0, 0, w, h);
 
   // Top bar
   ctx.fillStyle = "#0d0f13";
-  ctx.fillRect(0, 0, w, 72);
-  ctx.strokeStyle = "#27272a";
+  ctx.fillRect(0, 0, w, 92);
+  ctx.strokeStyle = "#2f333a";
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(0, 72);
-  ctx.lineTo(w, 72);
+  ctx.moveTo(0, 92);
+  ctx.lineTo(w, 92);
   ctx.stroke();
 
   ctx.fillStyle = "#10b981";
   ctx.beginPath();
-  ctx.arc(44, 36, 7, 0, Math.PI * 2);
+  ctx.arc(52, 46, 10, 0, Math.PI * 2);
   ctx.fill();
-  ctx.font = "600 20px ui-sans-serif, system-ui, sans-serif";
+  ctx.font = "700 32px ui-sans-serif, system-ui, sans-serif";
   ctx.fillStyle = "#fafafa";
-  ctx.fillText("Nigrani24x7  /  Unified Workspace", 64, 43);
+  ctx.fillText("Nigrani24x7  /  Workspace", 80, 56);
 
-  ctx.font = "500 16px ui-monospace, SFMono-Regular, monospace";
-  ctx.fillStyle = "#71717a";
-  ctx.fillText("Websites · APIs · Cron · Alerts · Status", w - 410, 42);
-
-  // 3 clean unified signal columns
+  // 3 clean unified signal columns with bold readable labels
   const cols = [
     {
-      title: "Websites & APIs",
+      title: "Websites",
       stat: "18 / 18 UP",
       color: "#10b981",
-      items: ["nigrani24x7.com · 94ms", "api.nigrani24x7.com · 118ms", "auth.nigrani24x7.com · 132ms", "cdn.nigrani24x7.com · 42ms"],
+      items: ["web · 94ms", "api · 118ms", "auth · 132ms"],
     },
     {
-      title: "Cron & Heartbeats",
+      title: "Cron Jobs",
       stat: "6 ON TIME",
       color: "#a855f7",
-      items: ["billing-sync · 4m ago", "daily-backup · 22m ago", "usage-rollup · 12m ago", "report-digest · 1h ago"],
+      items: ["billing · 4m", "backup · 22m", "rollup · 12m"],
     },
     {
-      title: "Incidents & Status",
+      title: "Incidents",
       stat: "0 ACTIVE",
       color: "#38bdf8",
-      items: ["Public status: Operational", "Email alerts: Verified", "Alerts: Active", "Last incident: 14d ago"],
+      items: ["Status: OK", "Email: Active", "Last: 14d ago"],
     },
   ];
 
   cols.forEach((c, i) => {
     const cx = 48 + i * 488;
     ctx.fillStyle = "#0c0e11";
-    roundRect(ctx, cx, 114, 464, 672, 14);
+    roundRect(ctx, cx, 134, 464, 656, 16);
     ctx.fill();
-    ctx.strokeStyle = "#27272a";
+    ctx.strokeStyle = "#2f333a";
     ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.fillStyle = c.color;
-    roundRect(ctx, cx + 32, 148, 56, 6, 3);
+    roundRect(ctx, cx + 36, 174, 72, 8, 4);
     ctx.fill();
 
-    ctx.font = "600 24px ui-sans-serif, system-ui, sans-serif";
+    ctx.font = "700 34px ui-sans-serif, system-ui, sans-serif";
     ctx.fillStyle = "#fafafa";
-    ctx.fillText(c.title, cx + 32, 206);
+    ctx.fillText(c.title, cx + 36, 240);
 
-    ctx.font = "700 32px ui-monospace, SFMono-Regular, monospace";
+    ctx.font = "700 42px ui-monospace, SFMono-Regular, monospace";
     ctx.fillStyle = c.color;
-    ctx.fillText(c.stat, cx + 32, 260);
+    ctx.fillText(c.stat, cx + 36, 304);
 
     c.items.forEach((it, j) => {
-      const iy = 342 + j * 98;
+      const iy = 408 + j * 124;
       ctx.fillStyle = "#111419";
-      roundRect(ctx, cx + 32, iy - 34, 400, 72, 10);
+      roundRect(ctx, cx + 32, iy - 46, 400, 92, 12);
       ctx.fill();
-      ctx.strokeStyle = "#1f2228";
+      ctx.strokeStyle = "#23272f";
+      ctx.lineWidth = 2;
       ctx.stroke();
 
       ctx.fillStyle = c.color;
       ctx.beginPath();
-      ctx.arc(cx + 58, iy + 2, 5, 0, Math.PI * 2);
+      ctx.arc(cx + 64, iy, 8, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.font = "500 18px ui-monospace, SFMono-Regular, monospace";
-      ctx.fillStyle = "#e4e4e7";
-      ctx.fillText(it, cx + 78, iy + 8);
+      ctx.font = "600 30px ui-monospace, SFMono-Regular, monospace";
+      ctx.fillStyle = "#f4f4f5";
+      ctx.fillText(it, cx + 92, iy + 10);
     });
   });
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }
 
 /**
  * Texture for Contact -> Support & SLA availability panel.
  */
-export function createSupportPanelTexture(): THREE.CanvasTexture {
+export function createSupportPanelTexture(targetWidthPx?: number): THREE.CanvasTexture {
   const w = 1280;
   const h = 768;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#09090b";
   ctx.fillRect(0, 0, w, h);
@@ -1186,80 +1164,72 @@ export function createSupportPanelTexture(): THREE.CanvasTexture {
   roundRect(ctx, 24, 24, w - 48, h - 48, 18);
   ctx.stroke();
 
-  ctx.fillStyle = "rgba(16,185,129,0.12)";
-  roundRect(ctx, 64, 66, 250, 42, 21);
+  ctx.fillStyle = "rgba(16,185,129,0.14)";
+  roundRect(ctx, 64, 64, 340, 56, 28);
   ctx.fill();
-  ctx.strokeStyle = "rgba(16,185,129,0.35)";
+  ctx.strokeStyle = "rgba(16,185,129,0.4)";
+  ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = "#10b981";
   ctx.beginPath();
-  ctx.arc(90, 87, 6, 0, Math.PI * 2);
+  ctx.arc(98, 92, 8, 0, Math.PI * 2);
   ctx.fill();
-  ctx.font = "600 18px ui-sans-serif, system-ui, sans-serif";
+  ctx.font = "700 24px ui-sans-serif, system-ui, sans-serif";
   ctx.fillStyle = "#34d399";
-  ctx.fillText("Engineering Desk Online", 108, 93);
+  ctx.fillText("Support Online", 122, 100);
 
-  ctx.font = "700 42px ui-sans-serif, system-ui, sans-serif";
+  ctx.font = "700 54px ui-sans-serif, system-ui, sans-serif";
   ctx.fillStyle = "#fafafa";
-  ctx.fillText("hello@nigrani24x7.com", 64, 188);
+  ctx.fillText("hello@nigrani24x7.com", 64, 200);
 
-  ctx.font = "400 22px ui-sans-serif, system-ui, sans-serif";
-  ctx.fillStyle = "#a1a1aa";
-  ctx.fillText("Direct answers from the team building the platform.", 64, 232);
+  ctx.font = "500 28px ui-sans-serif, system-ui, sans-serif";
+  ctx.fillStyle = "#9ca3af";
+  ctx.fillText("Direct answers from the engineering team.", 64, 250);
 
   const metrics = [
     ["AVG REPLY", "< 1 day", "#10b981"],
-    ["STATUS", "Operational", "#34d399"],
+    ["STATUS", "Online", "#34d399"],
     ["MIGRATION", "Assisted", "#38bdf8"],
   ];
   metrics.forEach(([label, val, col], i) => {
     const mx = 64 + i * 392;
     ctx.fillStyle = "#0e1014";
-    roundRect(ctx, mx, 294, 368, 152, 12);
+    roundRect(ctx, mx, 312, 368, 172, 14);
     ctx.fill();
-    ctx.strokeStyle = "#27272a";
+    ctx.strokeStyle = "#2f333a";
+    ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.font = "500 16px ui-monospace, SFMono-Regular, monospace";
-    ctx.fillStyle = "#71717a";
-    ctx.fillText(label!, mx + 28, 344);
+    ctx.font = "700 22px ui-monospace, SFMono-Regular, monospace";
+    ctx.fillStyle = "#9ca3af";
+    ctx.fillText(label!, mx + 30, 366);
 
-    ctx.font = "700 34px ui-sans-serif, system-ui, sans-serif";
+    ctx.font = "700 46px ui-sans-serif, system-ui, sans-serif";
     ctx.fillStyle = col!;
-    ctx.fillText(val!, mx + 28, 404);
+    ctx.fillText(val!, mx + 30, 438);
   });
 
   // Coverage strip
-  ctx.font = "500 16px ui-monospace, SFMono-Regular, monospace";
-  ctx.fillStyle = "#71717a";
-  ctx.fillText("GLOBAL COVERAGE  ·  APAC  ·  EU  ·  US", 64, 536);
+  ctx.font = "700 22px ui-monospace, SFMono-Regular, monospace";
+  ctx.fillStyle = "#9ca3af";
+  ctx.fillText("GLOBAL COVERAGE  ·  APAC  ·  EU  ·  US", 64, 558);
 
-  for (let i = 0; i < 24; i++) {
-    ctx.fillStyle = i === 14 ? "#d97706" : "#10b981";
-    roundRect(ctx, 64 + i * 48, 566, 36, 72, 6);
+  for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = i === 10 ? "#f59e0b" : "#10b981";
+    roundRect(ctx, 64 + i * 72, 588, 56, 88, 8);
     ctx.fill();
   }
 
-  ctx.font = "400 18px ui-sans-serif, system-ui, sans-serif";
-  ctx.fillStyle = "#71717a";
-  ctx.fillText("Custom domains · Enterprise migrations · Security reviews", 64, 692);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }
 
 /**
  * Texture for Login page — Live Command Access & Security Summary (front-facing).
  */
-export function createAuthLoginTexture(): THREE.CanvasTexture {
+export function createAuthLoginTexture(targetWidthPx?: number): THREE.CanvasTexture {
   const w = 1280;
   const h = 920;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#09090b";
   ctx.fillRect(0, 0, w, h);
@@ -1386,22 +1356,16 @@ export function createAuthLoginTexture(): THREE.CanvasTexture {
     ctx.fillText(desc!, cx + 18, 822);
   });
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }
 
 /**
  * Texture for Register page — 60-Second Onboarding Preview (front-facing).
  */
-export function createAuthRegisterTexture(): THREE.CanvasTexture {
+export function createAuthRegisterTexture(targetWidthPx?: number): THREE.CanvasTexture {
   const w = 1280;
   const h = 920;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createUiCanvas(w, h, targetWidthPx);
 
   ctx.fillStyle = "#09090b";
   ctx.fillRect(0, 0, w, h);
@@ -1496,8 +1460,5 @@ export function createAuthRegisterTexture(): THREE.CanvasTexture {
     ctx.fillText(p, 96 + i * 384, 832);
   });
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return createUiCanvasTexture(canvas);
 }

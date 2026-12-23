@@ -34,6 +34,8 @@ export interface SceneContext {
   camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
   root: THREE.Group;
+  maxAnisotropy: number;
+  getTargetTextureWidth: (widthFraction?: number) => number;
   disposables: {
     geometries: THREE.BufferGeometry[];
     materials: THREE.Material[];
@@ -71,13 +73,21 @@ export function createSceneContext(
   const width = Math.max(container.clientWidth, 1);
   const height = Math.max(container.clientHeight, 1);
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
   renderer.setSize(width, height, false);
+  const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+  const maxTextureSize = renderer.capabilities.maxTextureSize || 4096;
+  const getTargetTextureWidth = (widthFraction = 1): number => {
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+    const cssWidth = Math.max(container.clientWidth, 1);
+    const physicalWidth = cssWidth * Math.max(0.1, widthFraction) * pixelRatio;
+    return Math.min(maxTextureSize, Math.max(512, Math.round(physicalWidth)));
+  };
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.96;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.domElement.style.width = "100%";
   renderer.domElement.style.height = "100%";
   renderer.domElement.style.display = "block";
@@ -118,6 +128,7 @@ export function createSceneContext(
     return m;
   };
   const trackTex = <T extends THREE.Texture>(t: T): T => {
+    t.anisotropy = maxAnisotropy;
     disposables.textures.push(t);
     return t;
   };
@@ -153,6 +164,8 @@ export function createSceneContext(
     camera,
     renderer,
     root,
+    maxAnisotropy,
+    getTargetTextureWidth,
     disposables,
     trackGeo,
     trackMat,

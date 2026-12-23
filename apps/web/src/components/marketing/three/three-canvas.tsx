@@ -20,6 +20,7 @@ export function ThreeSceneCanvas({
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [rebuildKey, setRebuildKey] = useState(0);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -31,19 +32,30 @@ export function ThreeSceneCanvas({
       return;
     }
 
+    const builtWidth = Math.max(container.clientWidth, 1);
     const controller = buildSceneById(sceneId, ctx);
 
     let isVisible = true;
     let rafId = 0;
+    let rebuildTimer: ReturnType<typeof setTimeout> | null = null;
     let lastTime = performance.now();
     let elapsed = 0;
 
     const onResize = () => {
       const w = Math.max(container.clientWidth, 1);
       const h = Math.max(container.clientHeight, 1);
+      ctx.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
       ctx.camera.aspect = w / h;
       ctx.camera.updateProjectionMatrix();
       ctx.renderer.setSize(w, h, false);
+
+      // Rebuild UI textures if display width changed by more than 25%
+      if (Math.abs(w - builtWidth) / builtWidth > 0.25) {
+        if (rebuildTimer) clearTimeout(rebuildTimer);
+        rebuildTimer = setTimeout(() => {
+          setRebuildKey((k) => k + 1);
+        }, 180);
+      }
     };
 
     const resizeObserver = new ResizeObserver(onResize);
@@ -74,13 +86,14 @@ export function ThreeSceneCanvas({
     rafId = requestAnimationFrame(animate);
 
     return () => {
+      if (rebuildTimer) clearTimeout(rebuildTimer);
       cancelAnimationFrame(rafId);
       io.disconnect();
       resizeObserver.disconnect();
       controller.dispose?.();
       disposeSceneContext(ctx);
     };
-  }, [sceneId]);
+  }, [sceneId, rebuildKey]);
 
   if (webglFailed && fallbackSrc) {
     return (

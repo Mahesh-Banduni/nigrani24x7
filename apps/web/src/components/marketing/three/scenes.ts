@@ -339,13 +339,14 @@ export function buildIncidentAlertsScene(ctx: SceneContext): SceneController {
 
     cg.add(createEdgeOutline(ctx, cardGeo, PANEL_COLORS.border, 0.85));
 
-    const tex = createAlertCardTexture(def);
+    const tex = createAlertCardTexture(def, ctx.getTargetTextureWidth(0.55));
     ctx.trackTex(tex);
     const face = new THREE.Mesh(
       ctx.trackGeo(new THREE.PlaneGeometry(3.38, 1.82)),
       ctx.trackMat(
         new THREE.MeshBasicMaterial({
           map: tex,
+          toneMapped: false,
         })
       )
     );
@@ -422,11 +423,11 @@ export function buildHeartbeatTimelineScene(ctx: SceneContext): SceneController 
   stage.add(frame);
   stage.add(createEdgeOutline(ctx, frameGeo, PANEL_COLORS.border, 0.8));
 
-  const bgTex = createHeartbeatBackdropTexture();
+  const bgTex = createHeartbeatBackdropTexture(ctx.getTargetTextureWidth(0.95));
   ctx.trackTex(bgTex);
   const screen = new THREE.Mesh(
     ctx.trackGeo(new THREE.PlaneGeometry(6.62, 2.78)),
-    ctx.trackMat(new THREE.MeshBasicMaterial({ map: bgTex }))
+    ctx.trackMat(new THREE.MeshBasicMaterial({ map: bgTex, toneMapped: false }))
   );
   screen.position.z = 0.062;
   stage.add(screen);
@@ -538,13 +539,14 @@ export function buildHeroDashboardScene(ctx: SceneContext): SceneController {
   stage.add(createEdgeOutline(ctx, bezelGeo, PANEL_COLORS.border, 0.85));
 
   // Retina UI Dashboard Screen (MeshBasicMaterial keeps exact real dashboard colors)
-  const dashTex = createDashboardScreenTexture();
+  const dashTex = createDashboardScreenTexture(ctx.getTargetTextureWidth(0.95));
   ctx.trackTex(dashTex);
   const screen = new THREE.Mesh(
     ctx.trackGeo(new THREE.PlaneGeometry(6.82, 4.24)),
     ctx.trackMat(
       new THREE.MeshBasicMaterial({
         map: dashTex,
+        toneMapped: false,
       })
     )
   );
@@ -685,11 +687,11 @@ export function buildAboutObservabilityScene(ctx: SceneContext): SceneController
     pg.add(slab);
     pg.add(createEdgeOutline(ctx, plateGeo, PANEL_COLORS.border, 0.85));
 
-    const tex = createLayerPlateTexture(l);
+    const tex = createLayerPlateTexture(l, ctx.getTargetTextureWidth(0.55));
     ctx.trackTex(tex);
     const face = new THREE.Mesh(
       ctx.trackGeo(new THREE.PlaneGeometry(3.06, 1.54)),
-      ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex }))
+      ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }))
     );
     face.position.z = 0.044;
     pg.add(face);
@@ -745,11 +747,11 @@ export function buildStatusUptimeScene(ctx: SceneContext): SceneController {
   outline.position.copy(slab.position);
   group.add(outline);
 
-  const headerTex = createStatusHeaderTexture();
+  const headerTex = createStatusHeaderTexture(ctx.getTargetTextureWidth(0.95));
   ctx.trackTex(headerTex);
   const screen = new THREE.Mesh(
     ctx.trackGeo(new THREE.PlaneGeometry(6.18, 2.52)),
-    ctx.trackMat(new THREE.MeshBasicMaterial({ map: headerTex }))
+    ctx.trackMat(new THREE.MeshBasicMaterial({ map: headerTex, toneMapped: false }))
   );
   screen.position.set(0, 0.55, -0.145);
   group.add(screen);
@@ -833,11 +835,11 @@ export function buildApiChecksScene(ctx: SceneContext): SceneController {
   stage.add(frame);
   stage.add(createEdgeOutline(ctx, frameGeo, PANEL_COLORS.border, 0.85));
 
-  const tex = createApiInspectorTexture();
+  const tex = createApiInspectorTexture(ctx.getTargetTextureWidth(0.95));
   ctx.trackTex(tex);
   const screen = new THREE.Mesh(
     ctx.trackGeo(new THREE.PlaneGeometry(6.72, 3.98)),
-    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex }))
+    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }))
   );
   screen.position.z = 0.064;
   stage.add(screen);
@@ -907,11 +909,11 @@ export function buildAlertOutboxScene(ctx: SceneContext): SceneController {
   stage.add(frame);
   stage.add(createEdgeOutline(ctx, frameGeo, PANEL_COLORS.border, 0.85));
 
-  const tex = createOutboxQueueTexture();
+  const tex = createOutboxQueueTexture(ctx.getTargetTextureWidth(0.95));
   ctx.trackTex(tex);
   const screen = new THREE.Mesh(
     ctx.trackGeo(new THREE.PlaneGeometry(6.72, 3.98)),
-    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex }))
+    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }))
   );
   screen.position.z = 0.064;
   stage.add(screen);
@@ -965,11 +967,11 @@ export function buildCronSchedulerScene(ctx: SceneContext): SceneController {
   stage.add(frame);
   stage.add(createEdgeOutline(ctx, frameGeo, PANEL_COLORS.border, 0.85));
 
-  const tex = createCronSchedulerTexture();
+  const tex = createCronSchedulerTexture(ctx.getTargetTextureWidth(0.95));
   ctx.trackTex(tex);
   const screen = new THREE.Mesh(
     ctx.trackGeo(new THREE.PlaneGeometry(6.72, 3.98)),
-    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex }))
+    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }))
   );
   screen.position.z = 0.064;
   stage.add(screen);
@@ -1033,11 +1035,11 @@ export function buildWorkspaceOverviewScene(ctx: SceneContext): SceneController 
   stage.add(frame);
   stage.add(createEdgeOutline(ctx, frameGeo, PANEL_COLORS.border, 0.85));
 
-  const tex = createWorkspaceOverviewTexture();
+  const tex = createWorkspaceOverviewTexture(ctx.getTargetTextureWidth(0.95));
   ctx.trackTex(tex);
   const screen = new THREE.Mesh(
     ctx.trackGeo(new THREE.PlaneGeometry(6.82, 3.68)),
-    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex }))
+    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }))
   );
   screen.position.z = 0.064;
   stage.add(screen);
@@ -1090,11 +1092,11 @@ export function buildSupportRegionsScene(ctx: SceneContext): SceneController {
   stage.add(frame);
   stage.add(createEdgeOutline(ctx, frameGeo, PANEL_COLORS.border, 0.85));
 
-  const tex = createSupportPanelTexture();
+  const tex = createSupportPanelTexture(ctx.getTargetTextureWidth(0.95));
   ctx.trackTex(tex);
   const screen = new THREE.Mesh(
     ctx.trackGeo(new THREE.PlaneGeometry(5.48, 3.24)),
-    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex }))
+    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }))
   );
   screen.position.z = 0.064;
   stage.add(screen);
@@ -1132,11 +1134,11 @@ export function buildAuthLoginScene(ctx: SceneContext): SceneController {
   stage.add(frame);
   stage.add(createEdgeOutline(ctx, frameGeo, PANEL_COLORS.border, 0.85));
 
-  const tex = createAuthLoginTexture();
+  const tex = createAuthLoginTexture(ctx.getTargetTextureWidth(0.95));
   ctx.trackTex(tex);
   const screen = new THREE.Mesh(
     ctx.trackGeo(new THREE.PlaneGeometry(6.04, 4.32)),
-    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex }))
+    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }))
   );
   screen.position.z = 0.055;
   stage.add(screen);
@@ -1183,11 +1185,11 @@ export function buildAuthRegisterScene(ctx: SceneContext): SceneController {
   stage.add(frame);
   stage.add(createEdgeOutline(ctx, frameGeo, PANEL_COLORS.border, 0.85));
 
-  const tex = createAuthRegisterTexture();
+  const tex = createAuthRegisterTexture(ctx.getTargetTextureWidth(0.95));
   ctx.trackTex(tex);
   const screen = new THREE.Mesh(
     ctx.trackGeo(new THREE.PlaneGeometry(6.04, 4.32)),
-    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex }))
+    ctx.trackMat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }))
   );
   screen.position.z = 0.055;
   stage.add(screen);
